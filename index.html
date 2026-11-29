@@ -2800,18 +2800,23 @@ const OgretmenMerkezi = ({ db, user, apiKey, modelName }) => {
           {ik:'📰',ad:'Özet gönder',sayi:0,durum:'Günün / haftanın özeti',git:()=>altSec('sinifozet')}]} /></div>}
         {!yukleniyor && sekme==='ogrenci' && <div className="mb-3"><ZBildirimKarti rol="ogretmen" /></div>}
         {!yukleniyor && sekme==='ogrenci' && <ZBolumKalkani ad="banarapor" sessiz={true}><ZBanaRaporlar db={db} user={user} /></ZBolumKalkani>}
-        {!yukleniyor && <HizliOgrenciBul db={db} ogrenciler={ogrenciler} teslimler={teslimler} user={user} />}
-        <BugunDerslerim db={db} user={user} />
+        {/* v85 sade öğretmen ekranı: arama, bugünkü dersler ve bilgi kartları yalnız ana sayfada (Sınıf → Öğrenciler); öbür sekmelerde ekran yalnız o işe ayrılır. Hiçbir şey kaldırılmadı. */}
+        {!yukleniyor && sekme==='ogrenci' && <HizliOgrenciBul db={db} ogrenciler={ogrenciler} teslimler={teslimler} user={user} />}
+        {sekme==='ogrenci' && <BugunDerslerim db={db} user={user} />}
         <ZMedyaBekci db={db} />
         <ZSubeBekci db={db} />
         <ZBildirimBekci db={db} rol="ogretmen" ad={user&&user.name} />
         <AiDurum db={db} user={user} rol="teacher" />
         <ZBolumKalkani ad="ust-serit" sessiz={true}>
-        {!yukleniyor && <ZOgretmenOzet db={db} user={user} odevler={odevler} teslimler={teslimler} okunmamis={okunmamisMesaj} setSekme={setSekme} />}
-        {!yukleniyor && <div className="mb-3"><ZYemekBugun db={db} rol="ogretmen" ince={true} /></div>}
-        {!yukleniyor && <ZBolumKalkani ad="tatil" sessiz={true}><ZTatilKart db={db} rol="ogretmen" setSekme={setSekme} /></ZBolumKalkani>}
-        {!yukleniyor && <ZBolumKalkani ad="yildiztebrik" sessiz={true}><ZYildizTebrik db={db} rol="ogretmen" ad={user&&user.name} /></ZBolumKalkani>}
-        {!yukleniyor && sekme!=='haftanin' && <HaftaninOyHatirlat db={db} user={user} ogrenciler={ogrenciler} onAc={()=>setSekme('haftanin')} />}
+        {!yukleniyor && sekme==='ogrenci' && <div className="mb-3"><Katla id="ogr-bugun-bilgi" baslik="Bugün: özet · yemek · tatil" ikon="📌" renk="from-sky-500 to-indigo-500" alt="Teslimler, okunmamışlar, günün menüsü, tatile kalan gün">
+          <div className="space-y-2 pt-2">
+          <ZOgretmenOzet db={db} user={user} odevler={odevler} teslimler={teslimler} okunmamis={okunmamisMesaj} setSekme={setSekme} />
+          <div className="mb-3"><ZYemekBugun db={db} rol="ogretmen" ince={true} /></div>
+          <ZBolumKalkani ad="tatil" sessiz={true}><ZTatilKart db={db} rol="ogretmen" setSekme={setSekme} /></ZBolumKalkani>
+          </div>
+        </Katla></div>}
+        {!yukleniyor && sekme==='ogrenci' && <ZBolumKalkani ad="yildiztebrik" sessiz={true}><ZYildizTebrik db={db} rol="ogretmen" ad={user&&user.name} /></ZBolumKalkani>}
+        {!yukleniyor && sekme==='ogrenci' && <HaftaninOyHatirlat db={db} user={user} ogrenciler={ogrenciler} onAc={()=>setSekme('haftanin')} />}
         {!yukleniyor && <ZAlmaOgretmen db={db} user={user} />}
         {!yukleniyor && sekme!=='haftarapor' && <ZHaftaRaporHatirlat db={db} user={user} onAc={()=>setSekme('haftarapor')} />}
         </ZBolumKalkani>
@@ -9631,7 +9636,7 @@ const ZYaziliYonetim = ({ db }) => {
     <p className="text-[10.5px] text-slate-400 mt-2">Notu girilmiş ders yoksa liste boş görünür.</p></div>);
 };
 
-const LOCAL_SURUM = 84;
+const LOCAL_SURUM = 85;
 /* v55: yeni sürüm dosyada görülünce kendiliğinden güncelle (yazı yazılmıyorsa; döngü korumalı) */
 function zOtoGuncelle(no){ try{ const k='zoto_'+no; if(sessionStorage.getItem(k)) return; const yap=()=>{ try{ const a=document.activeElement; if(a&&(/INPUT|TEXTAREA|SELECT/.test(a.tagName)||a.isContentEditable)) return false; if(window.ZKAYIT_SURUYOR) return false; sessionStorage.setItem(k,'1'); try{ toast('🔄 Yeni sürüm yükleniyor…','green'); }catch(e){} setTimeout(()=>{ try{ location.replace(location.pathname+'?v='+Date.now()+location.hash); }catch(e){ location.reload(); } },1200); return true; }catch(e){ return false; } };
   /* Çalışırken asla yenileme: yalnızca açılışın ilk 20 sn'sinde ya da uygulama arka plandan geri açılınca */
