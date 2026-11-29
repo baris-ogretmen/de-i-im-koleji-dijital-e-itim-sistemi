@@ -2653,6 +2653,7 @@ const DersZili = () => {
   );
 };
 
+const ZOGRT_BUYUK_KART = false;
 const OgretmenMerkezi = ({ db, user, apiKey, modelName }) => {
   const ogrDoc = useOkulDoc(db, "k12_ogrenciler");
   const odevDoc = useOkulDoc(db, "k12_odevler");
@@ -2793,7 +2794,7 @@ const OgretmenMerkezi = ({ db, user, apiKey, modelName }) => {
       </div>
 
       <div className="p-4 md:p-5">
-        {!yukleniyor && sekme==='ogrenci' && <div className="mb-4"><ZBugunKart baslik={'👋 Merhaba '+String((user&&user.name)||'Öğretmenim').split(' ')[0]+' Hocam'} alt="Bugün hızlıca ne yapmak istersin?" renk="from-rose-500 to-orange-500" ogeler={[
+        {/* v86: Barış istemedi — büyük turuncu 4 düğmeli kart öğretmende gösterilmez (kod duruyor; ZOGRT_BUYUK_KART=true yapılırsa geri gelir) */ ZOGRT_BUYUK_KART && !yukleniyor && sekme==='ogrenci' && <div className="mb-4"><ZBugunKart baslik={'👋 Merhaba '+String((user&&user.name)||'Öğretmenim').split(' ')[0]+' Hocam'} alt="Bugün hızlıca ne yapmak istersin?" renk="from-rose-500 to-orange-500" ogeler={[
           {ik:'💬',ad:'Mesajlar',sayi:okunmamisMesaj,durum:okunmamisMesaj?(okunmamisMesaj+' okunmamış mesaj'):'Yeni mesaj yok',git:()=>altSec('mesaj')},
           {ik:'📝',ad:'Ödev / Hatırlatma',sayi:0,durum:'Sınıfa gönder',git:()=>altSec('odev')},
           {ik:'✅',ad:'Yoklama',sayi:0,durum:'Bugünün yoklaması',git:()=>altSec('yoklama')},
@@ -9636,7 +9637,7 @@ const ZYaziliYonetim = ({ db }) => {
     <p className="text-[10.5px] text-slate-400 mt-2">Notu girilmiş ders yoksa liste boş görünür.</p></div>);
 };
 
-const LOCAL_SURUM = 85;
+const LOCAL_SURUM = 86;
 /* v55: yeni sürüm dosyada görülünce kendiliğinden güncelle (yazı yazılmıyorsa; döngü korumalı) */
 function zOtoGuncelle(no){ try{ const k='zoto_'+no; if(sessionStorage.getItem(k)) return; const yap=()=>{ try{ const a=document.activeElement; if(a&&(/INPUT|TEXTAREA|SELECT/.test(a.tagName)||a.isContentEditable)) return false; if(window.ZKAYIT_SURUYOR) return false; sessionStorage.setItem(k,'1'); try{ toast('🔄 Yeni sürüm yükleniyor…','green'); }catch(e){} setTimeout(()=>{ try{ location.replace(location.pathname+'?v='+Date.now()+location.hash); }catch(e){ location.reload(); } },1200); return true; }catch(e){ return false; } };
   /* Çalışırken asla yenileme: yalnızca açılışın ilk 20 sn'sinde ya da uygulama arka plandan geri açılınca */
@@ -10855,7 +10856,7 @@ function zGunBilgiSec(glob){
 const ZGununBilgileri = ({ db, koyu }) => {
   const glob=useOkulDoc(db,'k12_global'); const [ac,setAc]=useState(null);
   const s=zGunBilgiSec(glob);
-  const satir=(id,ik,bas,metin,alt,yeni)=>(<button key={id} onClick={()=>setAc(ac===id?null:id)} className={"w-full text-left px-4 py-2 text-[12px] leading-snug "+(koyu?'text-white/90 border-t border-white/10':'text-slate-700 border-t border-slate-100')}><span className={"font-black "+(koyu?'text-amber-200':'text-indigo-700')}>{ik} {bas}{yeni?<span className="ml-1 text-[9px] bg-rose-500 text-white rounded-full px-1.5 py-0.5 align-middle">YENİ</span>:null}: </span><span className={ac===id?'':'line-clamp-1'} style={ac===id?null:{display:'-webkit-box',WebkitLineClamp:1,WebkitBoxOrient:'vertical',overflow:'hidden'}}>{metin}</span>{ac===id && alt ? <span className={"block mt-0.5 text-[10.5px] "+(koyu?'text-white/60':'text-slate-400')}>Kaynak: {alt}</span> : null}</button>);
+  const satir=(id,ik,bas,metin,alt,yeni)=>(<button key={id} onClick={()=>setAc(ac===id?null:id)} className={"w-full text-left px-4 py-1.5 text-[12px] leading-snug "+(ac===id?'':'truncate whitespace-nowrap overflow-hidden ')+(koyu?'text-white/90 border-t border-white/10':'text-slate-700 border-t border-slate-100')}><span className={"font-black "+(koyu?'text-amber-200':'text-indigo-700')}>{ik} {bas}{yeni?<span className="ml-1 text-[9px] bg-rose-500 text-white rounded-full px-1.5 py-0.5 align-middle">YENİ</span>:null}: </span><span>{metin}</span>{ac===id && alt ? <span className={"block mt-0.5 text-[10.5px] "+(koyu?'text-white/60':'text-slate-400')}>Kaynak: {alt}</span> : null}</button>);
   return (<div className={koyu?'bg-black/10':'rounded-2xl bg-white border border-slate-200 overflow-hidden'}>{satir('b','💡','Günün bilgisi',s.bilgi,'')}{satir('y','🤖','Yapay zekâda bugün',s.yz.m,s.yz.k,s.yzYeni)}</div>);
 };
 /* Yönetim: bugünün bilgisini / yapay zekâ gelişmesini kendin yaz */
