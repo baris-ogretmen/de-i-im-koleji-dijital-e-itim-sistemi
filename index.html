@@ -6105,7 +6105,12 @@ async function zOtoTemizle(db){
     const {doc,getDoc,setDoc}=window.FirebaseSDK; const simdi=Date.now();
     // Pano
     const pR=doc(db,"maas_config","k12_pano"); const pS=await getDoc(pR);
-    if(pS.exists()){ const l=(pS.data()||{}).liste||[]; const k=l.filter(p=>!(p&&p.bitis&&p.bitis<simdi)); if(k.length!==l.length) await setDoc(pR,{liste:k},{merge:true}); }
+    if(pS.exists()){ const l=(pS.data()||{}).liste||[]; const k=l.filter(p=>!(p&&p.bitis&&p.bitis<simdi)); if(k.length!==l.length){
+      /* v89: rapor için kısa arşiv (yalnız kim · hangi sınıf · ne zaman) — özet sayısı ay sonunda kaybolmasın */
+      try{ const giden=l.filter(p=>p&&p.bitis&&p.bitis<simdi).map(p=>({id:p.id, sinif:p.sinif||'', sube:p.sube||'', ogretmen:p.ogretmen||'', ts:p.ts||0, kaynak:p.kaynak||'', robotik:!!p.robotik}));
+        const aR=doc(db,"maas_config","k12_pano_arsiv"); const aS=await getDoc(aR); const eski=(aS.exists()&&Array.isArray((aS.data()||{}).liste))?aS.data().liste:[]; const var_={}; eski.forEach(x=>{ if(x&&x.id) var_[x.id]=1; });
+        const yeni=giden.filter(x=>x.id && !var_[x.id]).concat(eski).slice(0,4000); await setDoc(aR,{liste:yeni, guncelleme:simdi},{merge:true}); }catch(e){}
+      await setDoc(pR,{liste:k},{merge:true}); } }
     // v69 · Açılış afişleri: bitişinden 1 gün sonra kayıttan ve fotoğrafıyla birlikte kalkar
     try{ const aR=doc(db,"maas_config","k12_acilis"); const aS=await getDoc(aR);
       if(aS.exists()){ const l=(aS.data()||{}).liste||[]; const eski=l.filter(a=>a&&a.bitis&&a.bitis<simdi-86400000);
@@ -9637,7 +9642,7 @@ const ZYaziliYonetim = ({ db }) => {
     <p className="text-[10.5px] text-slate-400 mt-2">Notu girilmiş ders yoksa liste boş görünür.</p></div>);
 };
 
-const LOCAL_SURUM = 88;
+const LOCAL_SURUM = 89;
 /* v55: yeni sürüm dosyada görülünce kendiliğinden güncelle (yazı yazılmıyorsa; döngü korumalı) */
 function zOtoGuncelle(no){ try{ const k='zoto_'+no; if(sessionStorage.getItem(k)) return; const yap=()=>{ try{ const a=document.activeElement; if(a&&(/INPUT|TEXTAREA|SELECT/.test(a.tagName)||a.isContentEditable)) return false; if(window.ZKAYIT_SURUYOR) return false; sessionStorage.setItem(k,'1'); try{ toast('🔄 Yeni sürüm yükleniyor…','green'); }catch(e){} setTimeout(()=>{ try{ location.replace(location.pathname+'?v='+Date.now()+location.hash); }catch(e){ location.reload(); } },1200); return true; }catch(e){ return false; } };
   /* Çalışırken asla yenileme: yalnızca açılışın ilk 20 sn'sinde ya da uygulama arka plandan geri açılınca */
@@ -10686,7 +10691,7 @@ function zRaporAralik(tip, bas, bit){
 }
 function zTarihKisa(ms){ try{ return new Date(ms).toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'}); }catch(e){ return ''; } }
 /* Rapor verisini hesaplar (yalnız sayılar ve adlar; şifre ya da özel bilgi yok) */
-function zOdevRaporHesapla(odevler, teslimler, ogrenciler, ogretmenAdlari, ar, pano){
+function zOdevRaporHesapla(odevler, teslimler, ogrenciler, ogretmenAdlari, ar, pano, ek){
   const ods=(odevler||[]).filter(o=>o && !o.bilgi && (o.tarih||0)>=ar.bas && (o.tarih||0)<ar.bit);
   const tesBy={}; (teslimler||[]).forEach(t=>{ if(t && t.odevId && t.durum!=='okundu'){ (tesBy[t.odevId]=tesBy[t.odevId]||new Set()).add(t.ogrenciId); } });
   const g0=(function(){ const d=new Date(); return new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime(); })();
@@ -10703,16 +10708,32 @@ function zOdevRaporHesapla(odevler, teslimler, ogrenciler, ogretmenAdlari, ar, p
     const sk=o.sinif||'—'; const s=(sinif[sk]=sinif[sk]||{sinif:sk, odev:0, ozet:0, bekl:0, tes:0}); s.odev++; s.bekl+=b; s.tes+=t;
   });
   /* v88: öğretmenin sınıflara gönderdiği Günün/Haftanın Özetleri de sayılır (her sınıfa giden özet 1 sayılır) */
-  const ozetler=(pano||[]).filter(p=>p && (p.kaynak==='ozet'||p.kaynak==='sinifozet') && (p.ts||0)>=ar.bas && (p.ts||0)<ar.bit);
+  const _ek=ek||{}; const _gor={}; (pano||[]).forEach(p=>{ if(p&&p.id) _gor[p.id]=1; });
+  const _arsiv=(_ek.arsiv||[]).filter(p=>p && p.id && !_gor[p.id]); _arsiv.forEach(p=>{ _gor[p.id]=1; });
+  const ozetler=(pano||[]).concat(_arsiv).filter(p=>p && (p.kaynak==='ozet'||p.kaynak==='sinifozet'||p.robotik||/^dp/.test(String(p.id||''))) && (p.ts||0)>=ar.bas && (p.ts||0)<ar.bit);
+  /* Arşivden önce silinmiş özetler: veli/öğrencinin "gördü" kayıtlarından geri bulunur (kim gönderdiği o kayıtta yok) */
+  const _bilinen={}; (odevler||[]).forEach(o=>{ if(o&&o.id) _bilinen[o.id]=1; }); (_ek.duyuru||[]).forEach(o=>{ if(o&&o.id) _bilinen[o.id]=1; }); (_ek.quiz||[]).forEach(o=>{ if(o&&o.id) _bilinen[o.id]=1; });
+  const _ogrBy={}; (ogrenciler||[]).forEach(o=>{ if(o&&o.id) _ogrBy[o.id]=o; });
+  const kayip={adet:0, siniflar:{}};
+  (_ek.goruldu||[]).forEach(g=>{ if(!g) return; Object.keys(g).forEach(id=>{ const m=g[id]; if(!m||typeof m!=='object'||_gor[id]||_bilinen[id]) return; if(/^(guncelleme|_)/.test(id)) return;
+    const say={}; let enErken=0; Object.keys(m).forEach(k=>{ const t=Number(m[k])||0; if(t && (!enErken||t<enErken)) enErken=t; const oid=k.replace(/^(av_|ao_|v_|o_)/,''); const o=_ogrBy[oid]; if(o&&o.sinif) say[o.sinif]=(say[o.sinif]||0)+1; });
+    const sinifS=Object.keys(say); if(!sinifS.length) return;
+    let ts=0; const ham=String(id).replace(/^dp/,''); if(ham.length>=13){ const n=parseInt(ham.slice(0,ham.length-5),36); if(n>1700000000000 && n<Date.now()+86400000) ts=n; } if(!ts) ts=enErken;
+    if(!(ts>=ar.bas && ts<ar.bit)) return;
+    const sinif=sinifS.length===1?sinifS[0]:sinifS.sort((a,b)=>say[b]-say[a])[0];
+    _gor[id]=1; kayip.adet++; kayip.siniflar[sinif]=(kayip.siniflar[sinif]||0)+1; });
+  });
   ozetler.forEach(p=>{
     const ad=String(p.ogretmen||p.ekleyen||'Bilinmiyor').trim(); if(zOnurDemo(ad)) return;
     const rr=ekleOgr(ad); rr.ozet++; if(p.sinif && p.sinif!=='TÜM OKUL') rr.siniflar[p.sinif]=1; if((p.ts||0)>rr.son) rr.son=p.ts||0;
     const sk=p.sinif||'—'; const s=(sinif[sk]=sinif[sk]||{sinif:sk, odev:0, ozet:0, bekl:0, tes:0}); s.ozet=(s.ozet||0)+1;
   });
-  const satir=Object.keys(ogr).map(k=>{ const r=ogr[k]; return {ad:r.ad, odev:r.odev, ozet:r.ozet, toplam:r.odev+r.ozet, siniflar:Object.keys(r.siniflar), dersler:Object.keys(r.dersler), oran:r.bekl?Math.round(100*r.tes/r.bekl):null, son:r.son}; }).sort((a,b)=>(b.toplam-a.toplam)||String(a.ad).localeCompare(String(b.ad),'tr'));
+  if(kayip.adet && _ek.kayipSahip){ const rr=ekleOgr(_ek.kayipSahip); rr.ozet+=kayip.adet; rr.gecmis=(rr.gecmis||0)+kayip.adet; Object.keys(kayip.siniflar).forEach(sn=>{ rr.siniflar[sn]=1; const s=(sinif[sn]=sinif[sn]||{sinif:sn, odev:0, ozet:0, bekl:0, tes:0}); s.ozet=(s.ozet||0)+kayip.siniflar[sn]; }); }
+  else if(kayip.adet){ Object.keys(kayip.siniflar).forEach(sn=>{ const s=(sinif[sn]=sinif[sn]||{sinif:sn, odev:0, ozet:0, bekl:0, tes:0}); s.ozet=(s.ozet||0)+kayip.siniflar[sn]; }); }
+  const satir=Object.keys(ogr).map(k=>{ const r=ogr[k]; return {ad:r.ad, odev:r.odev, ozet:r.ozet, gecmis:r.gecmis||0, toplam:r.odev+r.ozet, siniflar:Object.keys(r.siniflar), dersler:Object.keys(r.dersler), oran:r.bekl?Math.round(100*r.tes/r.bekl):null, son:r.son}; }).sort((a,b)=>(b.toplam-a.toplam)||String(a.ad).localeCompare(String(b.ad),'tr'));
   const siniflar=Object.keys(sinif).map(k=>{ const s=sinif[k]; return {sinif:s.sinif, odev:s.odev, ozet:s.ozet||0, oran:s.bekl?Math.round(100*s.tes/s.bekl):null}; }).sort((a,b)=>String(a.sinif).localeCompare(String(b.sinif),'tr',{numeric:true}));
   const toplamB=ods.reduce((a,o)=>a+beklenen(o),0), toplamT=ods.reduce((a,o)=>a+tesSay(o),0);
-  return { aralik:ar.ad, bas:ar.bas, bit:ar.bit-1, toplamOdev:ods.length, toplamOzet:satir.reduce((a,x)=>a+x.ozet,0), veren:satir.filter(x=>x.toplam>0).length, vermeyen:satir.filter(x=>x.toplam===0).map(x=>x.ad), oran:toplamB?Math.round(100*toplamT/toplamB):null, satir, siniflar };
+  return { aralik:ar.ad, bas:ar.bas, bit:ar.bit-1, toplamOdev:ods.length, toplamOzet:satir.reduce((a,x)=>a+x.ozet,0)+((kayip.adet&&!_ek.kayipSahip)?kayip.adet:0), kayip:kayip.adet, kayipSahip:_ek.kayipSahip||'', kayipSiniflar:kayip.siniflar, veren:satir.filter(x=>x.toplam>0).length, vermeyen:satir.filter(x=>x.toplam===0).map(x=>x.ad), oran:toplamB?Math.round(100*toplamT/toplamB):null, satir, siniflar };
 }
 function zRT(x){ return (Number(x&&x.odev)||0)+(Number(x&&x.ozet)||0); }
 function zRaporMetin(r){
@@ -10721,12 +10742,13 @@ function zRaporMetin(r){
   L.push(''); L.push('👩‍🏫 Öğretmenler:'); r.satir.filter(x=>zRT(x)>0).forEach(x=>L.push('• '+x.ad+': '+x.odev+' ödev'+((x.ozet||0)?(' + '+x.ozet+' özet'):'')+(x.siniflar.length?(' ('+x.siniflar.join(', ')+')'):'')+(x.oran!=null?(' · teslim %'+x.oran):'')));
   if(r.vermeyen.length){ L.push(''); L.push('⚪ Bu aralıkta ödev/özet girmeyen: '+r.vermeyen.join(', ')); }
   if(r.siniflar.length){ L.push(''); L.push('🏫 Sınıflar:'); r.siniflar.forEach(s=>L.push('• '+s.sinif+': '+s.odev+' ödev'+((s.ozet||0)?(' + '+s.ozet+' özet'):'')+(s.oran!=null?(' · teslim %'+s.oran):''))); }
+  if(r.kayip){ L.push(''); L.push('🕓 Görülme kayıtlarından geri bulunan geçmiş özet: '+r.kayip+(r.kayipSahip?(' (yönetim tarafından '+r.kayipSahip+' adına eklendi)'):' (gönderen kaydı silinmiş)')); }
   L.push(''); L.push('Not: Teslim oranı, öğrencilerin uygulamadan "yaptım" diye bildirdiği ödevlere göre hesaplanır; son teslim günü gelmemiş ödevler orana katılmaz.');
   return L.join('\n');
 }
 function zRaporYazdir(r0, ek){
   const N=(v)=>{ const n=Number(v); return isFinite(n)?Math.round(n):0; }; const NO=(v)=>(v==null||v==='')?null:N(v);
-  const r={ aralik:String((r0&&r0.aralik)||''), bas:N(r0&&r0.bas), bit:N(r0&&r0.bit), toplamOdev:N(r0&&r0.toplamOdev), veren:N(r0&&r0.veren), toplamOzet:N(r0&&r0.toplamOzet), oran:NO(r0&&r0.oran), vermeyen:Array.isArray(r0&&r0.vermeyen)?r0.vermeyen.map(String):[], satir:(Array.isArray(r0&&r0.satir)?r0.satir:[]).map(x=>({ad:String(x&&x.ad||''), odev:N(x&&x.odev), ozet:N(x&&x.ozet), siniflar:Array.isArray(x&&x.siniflar)?x.siniflar.map(String):[], dersler:Array.isArray(x&&x.dersler)?x.dersler.map(String):[], oran:NO(x&&x.oran), son:N(x&&x.son)})), siniflar:(Array.isArray(r0&&r0.siniflar)?r0.siniflar:[]).map(x=>({sinif:String(x&&x.sinif||''), odev:N(x&&x.odev), ozet:N(x&&x.ozet), oran:NO(x&&x.oran)})) };
+  const r={ aralik:String((r0&&r0.aralik)||''), bas:N(r0&&r0.bas), bit:N(r0&&r0.bit), toplamOdev:N(r0&&r0.toplamOdev), veren:N(r0&&r0.veren), toplamOzet:N(r0&&r0.toplamOzet), kayip:N(r0&&r0.kayip), kayipSahip:String((r0&&r0.kayipSahip)||''), oran:NO(r0&&r0.oran), vermeyen:Array.isArray(r0&&r0.vermeyen)?r0.vermeyen.map(String):[], satir:(Array.isArray(r0&&r0.satir)?r0.satir:[]).map(x=>({ad:String(x&&x.ad||''), odev:N(x&&x.odev), ozet:N(x&&x.ozet), siniflar:Array.isArray(x&&x.siniflar)?x.siniflar.map(String):[], dersler:Array.isArray(x&&x.dersler)?x.dersler.map(String):[], oran:NO(x&&x.oran), son:N(x&&x.son)})), siniflar:(Array.isArray(r0&&r0.siniflar)?r0.siniflar:[]).map(x=>({sinif:String(x&&x.sinif||''), odev:N(x&&x.odev), ozet:N(x&&x.ozet), oran:NO(x&&x.oran)})) };
   const e=(s)=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const satirlar=r.satir.map((x,i)=>'<tr'+((x.odev+x.ozet)===0?' class="bos"':'')+'><td>'+(i+1)+'</td><td><b>'+e(x.ad)+'</b></td><td class="s">'+x.odev+'</td><td class="s">'+x.ozet+'</td><td>'+e(x.siniflar.join(', ')||'—')+'</td><td>'+e(x.dersler.join(', ')||'—')+'</td><td class="s">'+(x.oran!=null?('%'+x.oran):'—')+'</td><td>'+(x.son?e(zTarihKisa(x.son)):'—')+'</td></tr>').join('');
   const sinifS=r.siniflar.map(s=>'<tr><td><b>'+e(s.sinif)+'</b></td><td class="s">'+s.odev+'</td><td class="s">'+s.ozet+'</td><td class="s">'+(s.oran!=null?('%'+s.oran):'—')+'</td></tr>').join('');
@@ -10737,6 +10759,7 @@ function zRaporYazdir(r0, ek){
    +'<h2>👩‍🏫 Öğretmenlere göre</h2><table><tr><th>#</th><th>Öğretmen</th><th>Ödev</th><th>Özet</th><th>Sınıflar</th><th>Dersler</th><th>Teslim</th><th>Son ödev</th></tr>'+satirlar+'</table>'
    +(r.vermeyen.length?('<p class="not">🟧 Turuncu satırlar: bu aralıkta uygulamaya ödev ya da özet girmeyen öğretmenler ('+r.vermeyen.length+'). Ödevi defter/sözlü vermiş olabilirler; bu rapor yalnız uygulamaya girilen ödevleri gösterir.</p>'):'')
    +(sinifS?('<h2>🏫 Sınıflara göre</h2><table><tr><th>Sınıf</th><th>Ödev</th><th>Özet</th><th>Teslim</th></tr>'+sinifS+'</table>'):'')
+   +(r.kayip?('<p class="not">🕓 '+r.kayip+' geçmiş özet, süresi dolup listeden kalktığı için velilerin/öğrencilerin “gördü” kayıtlarından geri bulundu'+(r.kayipSahip?(' ve yönetim tarafından '+e(r.kayipSahip)+' adına eklendi.'):' (gönderen bilgisi o kayıtlarda yok).')+' Hiç görülmemiş özetler bu sayıya girmez.</p>'):'')
    +(ek&&ek.not?('<h2>📝 Not</h2><p>'+e(ek.not)+'</p>'):'')
    +'<p class="not">Teslim oranı: öğrencilerin uygulamada "yaptım" olarak bildirdiği ödevlerin, ödevi alması gereken öğrenci sayısına oranıdır. "Okudum" bildirimleri ve son teslim günü henüz gelmemiş ödevler orana katılmaz. Hazırlanma: '+e(new Date().toLocaleString('tr-TR'))+'</p>'
    +'<div class="imza"><div>Hazırlayan</div><div>Okul Müdürü</div></div></body></html>';
@@ -10756,11 +10779,15 @@ const ZRaporGoster = ({ r }) => (
   </div>
 );
 const ZOdevRaporu = ({ db }) => {
-  const od=useOkulDoc(db,'k12_odevler'), td=useOkulDoc(db,'k12_teslim'), sd=useOkulDoc(db,'k12_ogrenciler'), gd=useOkulDoc(db,'k12_global'), rd=useOkulDoc(db,'k12_raporlar'), pd=useOkulDoc(db,'k12_pano');
+  const od=useOkulDoc(db,'k12_odevler'), td=useOkulDoc(db,'k12_teslim'), sd=useOkulDoc(db,'k12_ogrenciler'), gd=useOkulDoc(db,'k12_global'), rd=useOkulDoc(db,'k12_raporlar'), pd=useOkulDoc(db,'k12_pano'), pad=useOkulDoc(db,'k12_pano_arsiv'), dd=useOkulDoc(db,'k12_duyuru'), qd=useOkulDoc(db,'k12_quiz');
+  const _ay=(ms)=>{ const d=new Date(ms); return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0'); };
+  const [kayipSahip,setKayipSahip]=useState(()=>{ try{ return localStorage.getItem('z_rapor_kayip')||''; }catch(e){ return ''; } });
   const [tip,setTip]=useState('ay'); const [bas,setBas]=useState(''); const [bit,setBit]=useState('');
+  const _ar=zRaporAralik(tip,bas,bit); const _a1=_ay(_ar.bas), _a3=_ay(_ar.bit-1), _a2=_ay(new Date(new Date(_ar.bas).getFullYear(),new Date(_ar.bas).getMonth()+1,1).getTime());
+  const g1=useOkulDoc(db,'k12_goruldu_'+_a1), g2=useOkulDoc(db,'k12_goruldu_'+(_a2!==_a1?_a2:'yok')), g3=useOkulDoc(db,'k12_goruldu_'+((_a3!==_a1&&_a3!==_a2)?_a3:'yok'));
   const [alici,setAlici]=useState(()=>{ try{ return localStorage.getItem('z_rapor_alici')||''; }catch(e){ return ''; } }); const [not,setNot]=useState(''); const [gonder,setGonder]=useState(false);
   const ogretmenler=zOgretmenAdlari(gd||{});
-  const r=zOdevRaporHesapla((od&&od.liste)||[], (td&&td.liste)||[], (sd&&sd.liste)||[], ogretmenler, zRaporAralik(tip,bas,bit), (pd&&pd.liste)||[]);
+  const r=zOdevRaporHesapla((od&&od.liste)||[], (td&&td.liste)||[], (sd&&sd.liste)||[], ogretmenler, _ar, (pd&&pd.liste)||[], { arsiv:(pad&&pad.liste)||[], duyuru:(dd&&dd.liste)||[], quiz:(qd&&qd.liste)||[], goruldu:[g1,g2,g3], kayipSahip });
   const gonderilen=((rd&&rd.liste)||[]).slice(0,5);
   const gonderAt=async()=>{
     if(!alici){ alert('Raporun kime gideceğini seçin (ör. müdür yardımcısı).'); return; }
@@ -10779,6 +10806,11 @@ const ZOdevRaporu = ({ db }) => {
       {tip==='ozel' && <div className="flex gap-2"><input type="date" value={bas} onChange={e=>setBas(e.target.value)} className="flex-1 px-2 py-2 rounded-lg border border-slate-200 text-sm" /><input type="date" value={bit} onChange={e=>setBit(e.target.value)} className="flex-1 px-2 py-2 rounded-lg border border-slate-200 text-sm" /></div>}
       <p className="text-[11px] text-slate-500 font-bold">{zTarihKisa(r.bas)} – {zTarihKisa(r.bit)}</p>
       <ZRaporGoster r={r} />
+      {r.kayip>0 && <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3 space-y-2">
+        <p className="text-[12.5px] font-black text-amber-900">🕓 {r.kayip} geçmiş özet bulundu</p>
+        <p className="text-[11.5px] text-amber-800 leading-snug">Süresi dolan özetler eskiden listeden tamamen siliniyordu (artık arşivleniyor). Bu {r.kayip} özet, velilerin/öğrencilerin “gördü” kayıtlarından geri bulundu: {Object.keys(r.kayipSiniflar||{}).map(k=>k+' ('+r.kayipSiniflar[k]+')').join(', ')}. O kayıtlarda gönderenin adı yok; kimin gönderdiğini siz seçin. Rapora “yönetim tarafından eklendi” notuyla yazılır. Hiç görülmemiş özetler bulunamaz.</p>
+        <select value={kayipSahip} onChange={e=>{ setKayipSahip(e.target.value); try{ localStorage.setItem('z_rapor_kayip',e.target.value); }catch(_){} }} className="w-full px-3 py-2 rounded-xl border border-amber-300 bg-white text-sm font-bold"><option value="">— Bu geçmiş özetler kimin? (seçilmezse ayrı gösterilir) —</option>{ogretmenler.map(a=>(<option key={a} value={a}>{a}</option>))}</select>
+      </div>}
       <div className="grid grid-cols-2 gap-2">
         <button onClick={()=>zRaporYazdir(r,{})} className="py-2.5 rounded-xl bg-slate-800 text-white font-black text-[13px]">🖨️ Yazdır / PDF</button>
         <button onClick={kopyala} className="py-2.5 rounded-xl bg-emerald-600 text-white font-black text-[13px]">📋 WhatsApp metni</button>
