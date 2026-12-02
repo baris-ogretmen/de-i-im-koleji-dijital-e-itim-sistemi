@@ -3849,6 +3849,7 @@ const VeliMerkezi = ({ db, user }) => {
       {cocuk && (
         <>
           <ZBildirimBekci db={db} rol="veli" ogr={cocuk} />
+          <ZSekme ad="bugun"><ZBolumKalkani ad="yokveliust" sessiz={true}><ZYoklamaVeliUst db={db} cocuk={cocuk} /></ZBolumKalkani></ZSekme>
           <ZSekme ad="bugun"><ZDuyuruKart db={db} ogr={cocuk} rol="veli" /></ZSekme>
           <ZSekme ad="bugun"><ZHaftaRaporVeli db={db} cocuk={cocuk} /><ZAlmaVeli db={db} cocuk={cocuk} user={user} /><ZServisVeli db={db} cocuk={cocuk} /></ZSekme>
           <ZSekme ad="bugun"><ZBugunKart baslik={'👋 Bugün '+String(cocuk.ad||'').split(' ')[0]+' için'} alt={cocuk.sinif} renk="from-emerald-500 to-teal-600" ogeler={[
@@ -4927,6 +4928,7 @@ const YoklamaOgretmen = ({ db, user }) => {
                 <span className="font-bold text-slate-700 text-sm">{r.ogrenciAd}</span>
                 <span className="text-[11px] text-slate-400">{r.sinif}</span>
                 {r.neden && <span className="text-[11px] text-slate-500 italic">— {r.neden}</span>}
+                {r.veliAciklama && <span className="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">💬 Veli: {r.veliAciklama}</span>}
                 <span className="text-[10px] text-slate-300 ml-auto mr-1">{r.ders} · {r.ogretmen}</span>
                 <button onClick={()=>hizliDurum(r,'geldi')} className="text-[10px] font-black bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full hover:bg-emerald-200" title="Sonradan geldi">Geldi</button>
               </div>
@@ -4952,6 +4954,7 @@ const YoklamaOgretmen = ({ db, user }) => {
                   <button key={d} onClick={()=>isaretle(o,d)} className={`text-[11px] font-black px-2.5 py-1 rounded-lg transition ${k&&k.durum===d?YOK_RENK[d]+' text-white shadow':'bg-slate-100 text-slate-500 hover:bg-slate-200'}`}>{YOK_AD[d]}</button>
                 ))}
               </div>
+              {k && k.veliAciklama && <p className="mt-1.5 text-[12px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5">💬 Veli bildirdi: {k.veliAciklama} <span className="text-emerald-600 font-normal">· {new Date(k.veliTs||Date.now()).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})}</span></p>}
               {k && (k.durum==='gelmedi'||k.durum==='gec') && (
                 <div className="flex gap-2 mt-2">
                   <input value={nedenTaslak[o.id]!==undefined?nedenTaslak[o.id]:(k.neden||'')} onChange={e=>setNedenTaslak({...nedenTaslak,[o.id]:e.target.value})} placeholder="Gelmeme / geç kalma nedeni (veli görecek)" className="flex-1 px-2 py-1.5 rounded-lg border border-gray-200 text-[13px] outline-none" />
@@ -4967,6 +4970,32 @@ const YoklamaOgretmen = ({ db, user }) => {
   );
 };
 
+/* v90 · Veli durumu bildirir: "Bugün gelmedi" görünce nedenini tek dokunuşla yazar → öğretmenin yoklama ekranında ANINDA görünür + öğretmene bildirim */
+const ZYOK_VELI_HAZIR=['🤒 Hasta, evde dinleniyor','🩺 Doktor randevusu var','👪 Ailevi bir nedenle','🚗 Yoldayız, biraz geç geleceğiz','🌙 Uyuyamadı, yarın gelecek'];
+const ZYoklamaVeliDurum = ({ db, kayit, liste, cocuk }) => {
+  const [m,setM]=useState(''); const [yuk,setYuk]=useState(false); const [duz,setDuz]=useState(false);
+  const gonder=async(metin)=>{ const t=String(metin||'').trim().slice(0,200); if(t.length<3){ alert('Kısa bir açıklama yazın.'); return; } setYuk(true);
+    try{ const ok=await okulYaz(db,"k12_yoklama",{ liste: liste.map(r=>r.id===kayit.id?{...r, veliAciklama:t, veliTs:Date.now()}:r) });
+      if(ok){ toast('✅ Öğretmene iletildi. Teşekkürler.','green'); setM(''); setDuz(false); try{ if(kayit.ogretmen) zPushOgretmene(db, kayit.ogretmen, '👪 Veli durumu bildirdi · '+(kayit.ogrenciAd||cocuk.ad), (kayit.sinif||'')+' · '+t, 'yv'+kayit.id); }catch(e){} } }catch(e){}
+    setYuk(false); };
+  if(kayit.veliAciklama && !duz) return (<div className="mt-3 bg-white/20 rounded-xl p-2.5"><p className="text-[12px] font-black">💬 Bildirdiğiniz durum</p><p className="text-[13px]">{kayit.veliAciklama}</p><p className="text-[10.5px] text-white/75 mt-0.5">✓ Öğretmen görüyor · {new Date(kayit.veliTs||Date.now()).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})}</p><button onClick={()=>{ setDuz(true); setM(kayit.veliAciklama); }} className="mt-1 text-[11px] font-black underline">Değiştir</button></div>);
+  return (<div className="mt-3 bg-white/20 rounded-xl p-2.5 space-y-2">
+    <p className="text-[12.5px] font-black">💬 Durumu öğretmene bildirin</p>
+    <div className="flex flex-wrap gap-1.5">{ZYOK_VELI_HAZIR.map(h=>(<button key={h} disabled={yuk} onClick={()=>gonder(h)} className="px-2.5 py-1 rounded-full bg-white text-slate-800 text-[11.5px] font-black disabled:opacity-50">{h}</button>))}</div>
+    <div className="flex gap-1.5"><input value={m} onChange={e=>setM(e.target.value)} maxLength={200} placeholder="Ya da kendiniz yazın…" className="flex-1 min-w-0 px-3 py-2 rounded-lg text-slate-800 text-[13px] outline-none" /><button disabled={yuk} onClick={()=>gonder(m)} className="px-3 rounded-lg bg-slate-900 text-white font-black text-[12px] disabled:opacity-50">Gönder</button></div>
+  </div>);
+};
+/* Veli ana sayfasının EN ÜSTÜNDE: çocuk bugün gelmedi/geç ise kırmızı kart + durum bildirme (bildirdikten sonra küçülür) */
+const ZYoklamaVeliUst = ({ db, cocuk }) => {
+  const d=useOkulDoc(db,"k12_yoklama"); const liste=(d&&d.liste)||[]; if(!cocuk) return null;
+  const bugun=new Date().toISOString().slice(0,10); const k=liste.find(r=>r&&r.tarih===bugun&&r.ogrenciId===cocuk.id);
+  if(!k || (k.durum!=='gelmedi'&&k.durum!=='gec')) return null;
+  return (<div className={"mb-3 rounded-3xl p-4 text-white shadow-lg bg-gradient-to-r "+(k.durum==='gelmedi'?'from-rose-500 to-red-500':'from-amber-500 to-orange-500')}>
+    <p className="font-black text-[16px]">{k.durum==='gelmedi'?'❌ '+String(cocuk.ad||'').split(' ')[0]+' bugün okula gelmedi':'⏰ '+String(cocuk.ad||'').split(' ')[0]+' bugün geç kaldı'}</p>
+    <p className="text-[11.5px] text-white/85">{k.ders} · {k.ogretmen} işaretledi{k.neden?(' · '+k.neden):''}</p>
+    <ZYoklamaVeliDurum db={db} kayit={k} liste={liste} cocuk={cocuk} />
+  </div>);
+};
 const YoklamaVeli = ({ db, ogrenciler, cocuk }) => {
   const doc = useOkulDoc(db, "k12_yoklama");
   const liste = (doc && doc.liste) || [];
@@ -4984,6 +5013,7 @@ const YoklamaVeli = ({ db, ogrenciler, cocuk }) => {
           <p className="text-2xl font-black">{dAd[k.durum]||k.durum}</p>
           {k.neden && <p className="text-white/95 text-sm mt-1">📝 {k.neden}</p>}
           <p className="text-white/70 text-[11px] mt-1">{k.ders} · {k.ogretmen}</p>
+          {(k.durum==='gelmedi'||k.durum==='gec') && <ZYoklamaVeliDurum db={db} kayit={k} liste={liste} cocuk={cocuk} />}
         </div>
       )}
       {gecmis.length>0 && (
@@ -9376,10 +9406,13 @@ function zYildizAy(d){ return d.getFullYear()+'_'+String(d.getMonth()+1).padStar
 function zYildizAyAdi(d){ const s=d.toLocaleDateString('tr-TR',{month:'long',year:'numeric'}); return s.charAt(0).toLocaleUpperCase('tr')+s.slice(1); }
 function zYildizKnorm(x){ return String(x||'').replace(/[İIı]/g,'i').replace(/[Ğğ]/g,'g').replace(/[Üü]/g,'u').replace(/[Şş]/g,'s').replace(/[Öö]/g,'o').replace(/[Çç]/g,'c').toLowerCase().replace(/ogretmeni|ogretmen|hocam|hoca|teacher|ogrenci|velisi|veli/g,'').replace(/\s+/g,'').trim(); }
 /* Sıralama: o ayki şifreli girişler + o ayki açılışlar (örtüştükleri için büyük olan); demo hesaplar hariç; isimler tam kelimeyle birleşir */
+/* v90: Barış Öğretmen (sistemin kurucusu) öğretmen sıralamasına girmez — kendi isteği, adil olsun diye */
+function zYildizKurucu(ad){ try{ return zNorm(ad).replace(/[^a-z]/g,'').indexOf('baris')===0; }catch(e){ return false; } }
+function zYildizOgrt(x){ return zYildizDizi(x).filter(function(e){ return !zYildizKurucu(e.ad); }); }
 function zYildizHesapla(giris, kayitlar, ayAnah, bas, bit){
   const sonuc={teacher:[],parent:[],student:[]};
   ['teacher','parent','student'].forEach(function(rol){
-    const ham={}; const ekle=function(ad,g,a,son){ if(zOnurDemo(ad)) return; const nk=zYildizKnorm(ad); if(!nk) return; if(!ham[nk]) ham[nk]={ad:ad,n:0,adet:0,sonTs:0}; const h=ham[nk]; h.n+=g; h.adet+=a; if(String(ad||'').length>String(h.ad||'').length) h.ad=ad; if((son||0)>h.sonTs) h.sonTs=son||0; };
+    const ham={}; const ekle=function(ad,g,a,son){ if(zOnurDemo(ad)) return; if(rol==='teacher' && zYildizKurucu(ad)) return; const nk=zYildizKnorm(ad); if(!nk) return; if(!ham[nk]) ham[nk]={ad:ad,n:0,adet:0,sonTs:0}; const h=ham[nk]; h.n+=g; h.adet+=a; if(String(ad||'').length>String(h.ad||'').length) h.ad=ad; if((son||0)>h.sonTs) h.sonTs=son||0; };
     (giris||[]).forEach(function(x){ if(!x || x.rol!==rol) return; if(x.durum && x.durum!=='giriş') return; const t=x.ts||0; if(t>=bas && t<bit) ekle(x.ad,1,0,t); });
     const kt=kayitlar||{}; Object.keys(kt).forEach(function(key){ const x=kt[key]; if(!x || x.rol!==rol) return; const a=Number(x[ayAnah])||0; if(a>0) ekle(x.ad,0,a,Math.min(x.son||0,bit)); });
     const kel=function(ad){ return zNorm(ad).replace(/\b(ogretmen|ogretmeni|hocam|hoca|ogrenci|veli|velisi|annesi|babasi)\b/g,' ').split(' ').filter(Boolean); };
@@ -9472,10 +9505,10 @@ const ZYildizArsiv = ({ db, onKart }) => {
   return (
     <div id="z-yildiz-arsiv" className="bg-white rounded-xl px-2.5 py-2 shadow-sm border border-amber-100">
       <p className="text-[11px] font-black text-slate-500 mb-0.5">🏅 Geçmiş ayların birincileri · otomatik</p><p className="text-[10px] text-slate-400 mb-1.5">Her ay başında birinciler kaydedilir, ardından eski giriş kayıtları kendiliğinden temizlenir (şüpheli girişler 2 ay saklanır). Size iş düşmez.</p>
-      {aylar.slice(0,12).map(function(k){ const a=(yd[k] && typeof yd[k]==='object')?yd[k]:{}; const ayAd=(typeof a.ay==='string'&&a.ay)||k.replace('ay_','').replace('_','/'); const bir=function(r){ const e=zYildizDizi(a[r])[0]; return e? zOnurAd(e.ad,r,false) : '—'; }; return (
+      {aylar.slice(0,12).map(function(k){ const a=(yd[k] && typeof yd[k]==='object')?yd[k]:{}; const ayAd=(typeof a.ay==='string'&&a.ay)||k.replace('ay_','').replace('_','/'); const bir=function(r){ const e=(r==='teacher'?zYildizOgrt(a[r]):zYildizDizi(a[r]))[0]; return e? zOnurAd(e.ad,r,false) : '—'; }; return (
         <div key={k} className="flex items-center gap-2 py-1.5 border-t border-slate-100 first:border-t-0">
           <div className="flex-1 min-w-0"><p className="text-[12.5px] font-black text-slate-800">{ayAd}</p><p className="text-[11px] text-slate-500 font-bold truncate">👩‍🏫 {bir('teacher')} · 👪 {bir('parent')} · 🧑‍🎓 {bir('student')}</p></div>
-          <button onClick={()=>onKart({ay:ayAd, veri:{teacher:zYildizDizi(a.teacher),parent:zYildizDizi(a.parent),student:zYildizDizi(a.student)}})} className="shrink-0 px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-black">📤 Kart</button>
+          <button onClick={()=>onKart({ay:ayAd, veri:{teacher:zYildizOgrt(a.teacher),parent:zYildizDizi(a.parent),student:zYildizDizi(a.student)}})} className="shrink-0 px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-black">📤 Kart</button>
         </div>); })}
     </div>
   );
@@ -9642,7 +9675,7 @@ const ZYaziliYonetim = ({ db }) => {
     <p className="text-[10.5px] text-slate-400 mt-2">Notu girilmiş ders yoksa liste boş görünür.</p></div>);
 };
 
-const LOCAL_SURUM = 89;
+const LOCAL_SURUM = 90;
 /* v55: yeni sürüm dosyada görülünce kendiliğinden güncelle (yazı yazılmıyorsa; döngü korumalı) */
 function zOtoGuncelle(no){ try{ const k='zoto_'+no; if(sessionStorage.getItem(k)) return; const yap=()=>{ try{ const a=document.activeElement; if(a&&(/INPUT|TEXTAREA|SELECT/.test(a.tagName)||a.isContentEditable)) return false; if(window.ZKAYIT_SURUYOR) return false; sessionStorage.setItem(k,'1'); try{ toast('🔄 Yeni sürüm yükleniyor…','green'); }catch(e){} setTimeout(()=>{ try{ location.replace(location.pathname+'?v='+Date.now()+location.hash); }catch(e){ location.reload(); } },1200); return true; }catch(e){ return false; } };
   /* Çalışırken asla yenileme: yalnızca açılışın ilk 20 sn'sinde ya da uygulama arka plandan geri açılınca */
