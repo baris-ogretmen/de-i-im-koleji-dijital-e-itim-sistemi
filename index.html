@@ -2694,6 +2694,7 @@ const OgretmenMerkezi = ({ db, user, apiKey, modelName }) => {
     { k:'tekrar',  ad:'Haftalık Hatırlatma', ikon:'fa-repeat', grup:'sinif' },
     { k:'kaynak',  ad:'Deneme & Kaynak', ikon:'fa-file-pdf', grup:'sinif' },
     { k:'mebkitap', ad:'MEB Kitapları', ikon:'fa-book-bookmark', grup:'sinif' },
+    { k:'kitaptakip', ad:'Kitap Kurdu', ikon:'fa-book-open', grup:'sinif' },
     { k:'toplukitap', ad:'Toplu Kitap', ikon:'fa-book', grup:'sinif' },
     { k:'teslim',  ad:'Teslimler',  ikon:'fa-clipboard-check', grup:'sinif' },
     { k:'yoklama', ad:'Yoklama', ikon:'fa-clipboard-user', grup:'sinif' },
@@ -2859,6 +2860,7 @@ const OgretmenMerkezi = ({ db, user, apiKey, modelName }) => {
         {!yukleniyor && sekme==='tekrar' && <TekrarHatirlatma db={db} user={user} />}
         {!yukleniyor && sekme==='kaynak' && <KaynakPaylas db={db} user={user} />}
         {!yukleniyor && sekme==='mebkitap' && <MebKitaplar db={db} user={user} duzenlenebilir={true} />}
+        {!yukleniyor && sekme==='kitaptakip' && <ZBolumKalkani ad="Kitap Kurdu"><ZKitapKurduMerkezi db={db} ogrenciler={ogrenciler} user={user} /></ZBolumKalkani>}
         {!yukleniyor && sekme==='toplukitap' && <TopluKitap db={db} ogrenciler={ogrenciler} />}
         {!yukleniyor && sekme==='sinifozet' && <SinifOzeti db={db} user={user} />}
         {!yukleniyor && sekme==='ozetaktar' && zBarisMi(user) && <OzetAktar db={db} user={user} />}
@@ -3701,7 +3703,7 @@ const OgrenciMerkezi = ({ db, user }) => {
 
       <ZSekme ad="ben">{ben && <Katla id="ob-kesfet" baslik="Kendini Keşfet" ikon="🧭" renk="from-indigo-500 to-violet-600"><KendiniKesfet db={db} ogrenciler={ogrenciler} ben={ben} teslimler={teslimler} /></Katla>}</ZSekme>
 
-      <ZSekme ad="ogren">{ben && <Katla id="ob-kitap" baslik="Okuduğum Kitaplar" ikon="📖" renk="from-emerald-500 to-green-600" alt="Her kitap +5 yıldız"><KitapTakip db={db} ogrenciler={ogrenciler} ben={ben} /></Katla>}</ZSekme>
+      <ZSekme ad="ogren">{ben && <ZBolumKalkani ad="Okuma Günlüğü" sessiz><ZOkumaGunlugu db={db} ogrenciler={ogrenciler} ben={ben} rol="ogrenci" /></ZBolumKalkani>}{ben && <Katla id="ob-kitap" baslik="Okuduğum Kitaplar" ikon="📖" renk="from-emerald-500 to-green-600" alt="Her kitap +5 yıldız"><KitapTakip db={db} ogrenciler={ogrenciler} ben={ben} /></Katla>}</ZSekme>
 
 
       <ZSekme ad="ogren"><Katla id="ob-konu" baslik="Konu Çalışma" ikon="💡" renk="from-pink-500 to-fuchsia-600" alt="Derslere göre özet ve etkinlik"><KonuCalisma grade={sinifim} /></Katla></ZSekme>
@@ -3884,7 +3886,7 @@ const VeliMerkezi = ({ db, user }) => {
           <KaynakKarti db={db} sinif={cocuk.sinif} />
           </ZSekme>
           <ZSekme ad="odev">
-          <div id="vb-kitap"><MebKitaplar db={db} user={user} sinif={cocuk.sinif} /></div>
+          <div id="vb-kitap"><ZBolumKalkani ad="Okuma Günlüğü" sessiz><ZOkumaGunlugu db={db} ogrenciler={ogrenciler} ben={cocuk} rol="veli" /></ZBolumKalkani><MebKitaplar db={db} user={user} sinif={cocuk.sinif} /></div>
           </ZSekme>
           <ZSekme ad="okul">
           <div id="vb-pano"><SinifPanosu db={db} duzenlenebilir={false} sinif={cocuk.sinif} /></div>
@@ -9679,7 +9681,7 @@ const ZYaziliYonetim = ({ db }) => {
     <p className="text-[10.5px] text-slate-400 mt-2">Notu girilmiş ders yoksa liste boş görünür.</p></div>);
 };
 
-const LOCAL_SURUM = 91;
+const LOCAL_SURUM = 92;
 /* v55: yeni sürüm dosyada görülünce kendiliğinden güncelle (yazı yazılmıyorsa; döngü korumalı) */
 function zOtoGuncelle(no){ try{ const k='zoto_'+no; if(sessionStorage.getItem(k)) return; const yap=()=>{ try{ const a=document.activeElement; if(a&&(/INPUT|TEXTAREA|SELECT/.test(a.tagName)||a.isContentEditable)) return false; if(window.ZKAYIT_SURUYOR) return false; sessionStorage.setItem(k,'1'); try{ toast('🔄 Yeni sürüm yükleniyor…','green'); }catch(e){} setTimeout(()=>{ try{ location.replace(location.pathname+'?v='+Date.now()+location.hash); }catch(e){ location.reload(); } },1200); return true; }catch(e){ return false; } };
   /* Çalışırken asla yenileme: yalnızca açılışın ilk 20 sn'sinde ya da uygulama arka plandan geri açılınca */
@@ -11655,6 +11657,275 @@ function zBildirimGit(yer, rol){ const r=String(rol||''); const ogrt=/teacher|og
   const on=veli?'vb-':'ob-'; const id={mesaj:on+'mesaj', yoklama:veli?'vb-yoklama':'', odev:veli?'vb-odev':'ob-odevler', teslim:veli?'vb-odev':'ob-odevler', ozet:on+'dersozet', duyuru:'', rapor:''}[yer];
   if(id) zBolumeGit(id); else window.scrollTo({top:0,behavior:'smooth'}); }
 function zZamanOnce(ts){ const d=Math.max(0,Date.now()-(ts||0))/60000; if(d<1) return 'şimdi'; if(d<60) return Math.floor(d)+' dk önce'; if(d<1440) return Math.floor(d/60)+' sa önce'; if(d<2880) return 'dün'; return new Date(ts).toLocaleDateString('tr-TR',{day:'numeric',month:'long'}); }
+/* ============================================================================
+   v92 · 📚 KİTAP KURDU TAKİP ÇİZELGESİ (Türkçe öğretmeni isteği)
+   - Öğrenci başına: okuduğu kitaplar (başlama · bitiş · sayfa · imza), günlük/haftalık okunan sayfa
+   - Sınıf tablosu, Cuma raporu, Haftanın Kitap Kurdu + sertifika, velilere duyuru
+   - Sınıf/okul kütüphanesi: tek tek, yapıştırarak ya da FOTOĞRAFTAN toplu kitap ekleme (yapay zekâ okur)
+   - Ortak kitap (herkesin okuduğu kitap) ilerlemesi · veli "✍️ İmzala" (kâğıttaki İmza sütununun dijitali)
+   Veri: öğrenci kaydında `okuma` {kitaplar:[…], log:[…]} · k12_kutuphane · k12_kitapkurdu
+   ============================================================================ */
+function zHaftaBas(t){ const d=t?new Date(t):new Date(); const g=(d.getDay()+6)%7; return new Date(d.getFullYear(),d.getMonth(),d.getDate()-g).getTime(); }
+function zHaftaAnah(t){ const b=new Date(zHaftaBas(t)); return b.getFullYear()+'-'+String(b.getMonth()+1).padStart(2,'0')+'-'+String(b.getDate()).padStart(2,'0'); }
+function zGunKisa(ms){ try{ return ms?new Date(ms).toLocaleDateString('tr-TR',{day:'numeric',month:'short'}):'—'; }catch(e){ return '—'; } }
+function zSinifEtiket(o){ return (o&&o.sinif?o.sinif:'')+(o&&o.sube?(' '+o.sube):''); }
+function zGunAnah(t){ const d=new Date(t||Date.now()); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
+/* Okuma verisi sınıf başına AYRI belgede tutulur (k12_okuma_<sınıf>): öğrenci belgesi şişmez, her yazma tazeden okunur */
+function zOkumaAnahEt(etiket){ return 'k12_okuma_'+((zNorm(etiket||'').replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,''))||'genel'); }
+function zOkumaAnah(o){ return zOkumaAnahEt(zSinifEtiket(o)); }
+function zOkumaHarita(d){ const m={}; ((d&&d.liste)||[]).forEach(x=>{ if(x&&x.id) m[x.id]=x; }); return m; }
+function zOkuma(o, m){ const k=(m&&o&&m[o.id])||(o&&o.okuma)||{}; return { kitaplar:Array.isArray(k.kitaplar)?k.kitaplar.filter(Boolean):[], log:Array.isArray(k.log)?k.log.filter(Boolean):[] }; }
+function zOkunanSayfa(o, bas, bit, m){ return zOkuma(o,m).log.reduce((t,l)=>t+((l.t>=bas&&l.t<(bit||9e15))?(Number(l.sayfa)||0):0),0); }
+function zSuAnOkuyor(o, m){ const l=zOkuma(o,m).kitaplar.filter(k=>k.durum==='okuyor'); return l.length?l[l.length-1]:null; }
+/* Aynı gün + aynı kitap girişleri tek satırda birleşir (günde ~1 kayıt) */
+function zLogSikistir(log){ const r=[]; (log||[]).forEach(l=>{ if(!l) return; const p=r[r.length-1]; if(p && p.kid===l.kid && zGunAnah(p.t)===zGunAnah(l.t)){ r[r.length-1]={...p, t:Math.max(p.t,l.t), sayfa:(Number(p.sayfa)||0)+(Number(l.sayfa)||0), imzaVeli:(p.imzaVeli&&l.imzaVeli)?Math.max(p.imzaVeli,l.imzaVeli):0}; } else r.push(l); }); return r.slice(-200); }
+async function zTazeListe(db, id){ try{ const sn=await _fbSDK().getDoc(okulRef(db,id)); return (sn.exists()&&Array.isArray(sn.data().liste))?sn.data().liste:[]; }catch(e){ alert('Bağlantı kurulamadı, birkaç saniye sonra tekrar deneyin.'); return null; } }
+/* Tek öğrencinin yıldız/kitap kaydını TAZE listeden güncelle (başkalarının değişikliği ezilmez) */
+async function zOgrGuncelle(db, id, f){ const l=await zTazeListe(db,'k12_ogrenciler'); if(!l||!l.some(o=>o&&o.id===id)) return false; return await okulYaz(db,'k12_ogrenciler',{liste:l.map(o=>o&&o.id===id?f(o):o)}); }
+/* Bir öğrencinin okumasını yaz: sınıf belgesi tazeden okunur, yalnız o öğrencinin satırı değişir */
+async function zOkumaYaz(db, o, f){
+  if(!db||!o||!o.id) return null; const anah=zOkumaAnah(o); const liste=await zTazeListe(db,anah); if(!liste) return null;
+  const ok=zOkuma(o, zOkumaHarita({liste})); const n=f({kitaplar:ok.kitaplar.slice(), log:ok.log.slice()})||{}; if(n.iptal) return null;
+  const yeni={id:o.id, ad:o.ad||'', kitaplar:(n.kitaplar||ok.kitaplar).slice(-80), log:zLogSikistir(n.log||ok.log), ts:Date.now()};
+  const kaydedildi=await okulYaz(db,anah,{liste:liste.filter(x=>x&&x.id!==o.id).concat([yeni])}); if(!kaydedildi) return null;
+  if(n.yildiz) await zOgrGuncelle(db,o.id,n.yildiz);
+  return yeni;
+}
+/* Yeni kitap başlarken yarıda kalan kitap "yarım" olur (çizelgede kalır, istenince devam edilir) */
+function zYeniKitap(kl, k){ return kl.map(x=>x.durum==='okuyor'?{...x, durum:'yarim'}:x).concat([k]); }
+/* Kitap bitince eski "Okuduğum Kitaplar" listesine de yazılır (+5 yıldız, rozetler ve Türkiye haritası sayar) */
+function zKitapBitir(o, k){ if((o.kitaplar||[]).some(x=>x&&x.kk===k.id)) return o; return zYildizEkle({...o, kitaplar:[...(o.kitaplar||[]), {ad:k.ad, sayfa:Number(k.sayfa)||0, tarih:Date.now(), kk:k.id}]},5,'📚 Kitap bitirdi: '+k.ad,'','kitap'); }
+
+/* —— Yazdırılabilir çizelge (kâğıttaki "Kitap Takip Çizelgesi"nin dolu hâli) —— */
+function zCizelgeYazdir(o, m){
+  const e=(s)=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const kl=zOkuma(o,m).kitaplar; const satir=[]; for(let i=0;i<Math.max(23,kl.length);i++){ const k=kl[i]; satir.push('<tr><td class="n">'+(i+1)+'</td><td>'+(k?e(k.ad)+(k.yazar?'<small> · '+e(k.yazar)+'</small>':''):'')+'</td><td>'+(k?e(zGunKisa(k.bas)):'')+'</td><td>'+(k&&k.bit?e(zGunKisa(k.bit)):(k&&k.durum==='yarim'?'yarım':''))+'</td><td class="n">'+(k&&k.sayfa?Number(k.sayfa)||'':'')+'</td><td>'+(k?((k.imzaVeli?'✍️ Veli ':'')+(k.imzaOgr?'✔️ Öğretmen':'')):'')+'</td></tr>'); }
+  const top=kl.reduce((t,k)=>t+(k.durum==='bitti'?(Number(k.sayfa)||0):0),0);
+  const html='<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kitap Takip Çizelgesi</title><style>body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:18px;color:#1f2937;background:#fffdf8}h1{margin:0;font-size:30px;letter-spacing:1px}h1 span{display:inline-block;padding:2px 8px;margin:0 2px;border-radius:6px;transform:rotate(-3deg)}h1 span:nth-child(odd){transform:rotate(3deg)}.ust{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}.ust img{width:56px;height:56px;object-fit:contain}.bil{font-size:13px;color:#475569}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1.5px solid #334155;padding:7px 8px;text-align:left}th{font-weight:800}th:nth-child(2){background:#dbeafe}th:nth-child(3){background:#f3e8ff}th:nth-child(4){background:#fef9c3}th:nth-child(5){background:#cffafe}th:nth-child(6){background:#fce7f3}td.n{text-align:center;width:40px}small{color:#64748b}.alt{margin-top:10px;font-size:12px;color:#64748b;display:flex;justify-content:space-between}.btn{position:fixed;top:10px;right:10px;background:#7c3aed;color:#fff;border:0;border-radius:10px;padding:10px 14px;font-weight:800}@media print{.btn{display:none}body{margin:8mm}}</style></head><body><button class="btn" onclick="print()">🖨️ Yazdır / PDF</button>'
+   +'<div class="ust"><div><h1>'+['k','i','t','a','p'].map((h,i)=>'<span style="background:'+['#fbcfe8','#bfdbfe','#fde68a','#bbf7d0','#ddd6fe'][i]+'">'+h+'</span>').join('')+' &nbsp;'+['t','a','k','i','p'].map((h,i)=>'<span style="background:'+['#fecaca','#e9d5ff','#a5f3fc','#fed7aa','#d9f99d'][i]+'">'+h+'</span>').join('')+'</h1><div class="bil"><b>çizelgesi</b> · '+e(o.ad)+' · '+e(zSinifEtiket(o))+'</div></div><img src="'+e(typeof DK_LOGO!=='undefined'?DK_LOGO:'')+'" alt=""></div>'
+   +'<table><tr><th>✱</th><th>Kitap Adı</th><th>Başlama Tarihi</th><th>Bitiş Tarihi</th><th>Sayfa Sayısı</th><th>İmza</th></tr>'+satir.join('')+'</table>'
+   +'<div class="alt"><span>Bitirilen kitap: <b>'+kl.filter(k=>k.durum==='bitti').length+'</b> · Toplam sayfa: <b>'+top+'</b></span><span>Değişim Koleji · '+e(new Date().toLocaleDateString('tr-TR'))+'</span></div></body></html>';
+  try{ const w=window.open('','_blank'); if(w){ w.document.open(); w.document.write(html); w.document.close(); return; } }catch(err){}
+  alert('Yeni pencere açılamadı. Tarayıcının açılır pencere iznini açıp tekrar deneyin.');
+}
+/* —— Haftanın Kitap Kurdu sertifikası —— */
+function zKitapKurduSertifika(o, sayfa, ogretmen, kitap){
+  const e=(s)=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const bas=zHaftaBas(), bit=bas+6*86400000;
+  const html='<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Haftanın Kitap Kurdu</title><style>@page{size:A4 landscape;margin:0}body{margin:0;font-family:Georgia,"Times New Roman",serif;background:#fff}.s{box-sizing:border-box;width:297mm;height:210mm;padding:14mm;position:relative;background:radial-gradient(circle at 10% 10%,#fde68a 0,transparent 30%),radial-gradient(circle at 90% 90%,#bbf7d0 0,transparent 30%),#fffdf5}.c{border:6px double #b45309;border-radius:18px;height:100%;box-sizing:border-box;padding:12mm 16mm;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}img{width:70px;height:70px;object-fit:contain}h1{font-size:46px;margin:4px 0;color:#92400e;letter-spacing:2px}.ad{font-size:44px;font-weight:bold;color:#1e3a8a;border-bottom:2px solid #f59e0b;padding:0 30px 4px;margin:10px 0}.m{font-size:20px;color:#374151;max-width:200mm;line-height:1.5}.big{font-size:64px}.imza{display:flex;justify-content:space-between;width:100%;margin-top:18px;font-size:15px;color:#374151}.imza div{width:38%;border-top:1.5px solid #6b7280;padding-top:6px}.btn{position:fixed;top:10px;right:10px;background:#b45309;color:#fff;border:0;border-radius:10px;padding:10px 14px;font-weight:800;font-family:system-ui}@media print{.btn{display:none}}</style></head><body><button class="btn" onclick="print()">🖨️ Yazdır / PDF</button><div class="s"><div class="c">'
+   +'<img src="'+e(typeof DK_LOGO!=='undefined'?DK_LOGO:'')+'" alt=""><div class="big">🐛📚</div><h1>HAFTANIN KİTAP KURDU</h1>'
+   +'<div class="m">Bu sertifika</div><div class="ad">'+e(o.ad)+'</div>'
+   +'<div class="m">'+e(zSinifEtiket(o))+' öğrencisi olarak <b>'+e(zGunKisa(bas))+' – '+e(zGunKisa(bit))+'</b> haftasında <b>'+Number(sayfa||0)+' sayfa</b> okuyarak'+(kitap?(' <i>“'+e(kitap)+'”</i> ile')+'':'')+' kitaplarla kurduğu güzel dostluk için verilmiştir. Okumaya devam! 🌟</div>'
+   +'<div class="imza"><div>'+e(ogretmen||'Türkçe Öğretmeni')+'</div><div>Okul Müdürü</div></div><div class="m" style="font-size:13px;margin-top:6px">Değişim Koleji · '+e(new Date().toLocaleDateString('tr-TR'))+'</div></div></div></body></html>';
+  try{ const w=window.open('','_blank'); if(w){ w.document.open(); w.document.write(html); w.document.close(); return; } }catch(err){}
+  alert('Yeni pencere açılamadı. Tarayıcının açılır pencere iznini açıp tekrar deneyin.');
+}
+
+/* —— Öğretmen: tek öğrencinin çizelgesi —— */
+const ZOkumaOgrenci = ({ db, o, harita, kutuphane, user, onKapat }) => {
+  const [kitap,setKitap]=useState(''); const [yazar,setYazar]=useState(''); const [sayfa,setSayfa]=useState(''); const [ek,setEk]=useState(''); const [yuk,setYuk]=useState(false);
+  const ok=zOkuma(o,harita); const su=zSuAnOkuyor(o,harita); const hb=zHaftaBas();
+  const isle=async(f, mesaj)=>{ if(yuk) return; setYuk(true); let r=null; try{ r=await zOkumaYaz(db, o, f); }finally{ setYuk(false); } if(r && mesaj) toast(mesaj,'green'); return r; };
+  const baslat=async(ad,yz,sy)=>{ ad=String(ad||'').trim(); if(!ad){ alert('Kitap adını yazın.'); return; } await isle(s=>({ kitaplar:zYeniKitap(s.kitaplar,{id:yeniId(), ad, yazar:String(yz||'').trim(), sayfa:Number(sy)||0, okunan:0, bas:Date.now(), durum:'okuyor', ekleyen:(user&&user.name)||''}) }), '📖 '+String(o.ad).split(' ')[0]+' “'+ad+'” kitabına başladı'); setKitap(''); setYazar(''); setSayfa(''); };
+  const sayfaEkle=async(n)=>{ n=Math.round(Number(n)||0); if(n<=0||n>1000){ alert('1–1000 arası sayfa girin.'); return; } if(!su) return; await isle(s=>{ const kl=s.kitaplar.map(k=>k.id===su.id?{...k, okunan:(Number(k.okunan)||0)+n}:k); return { kitaplar:kl, log:s.log.concat([{id:yeniId(), t:Date.now(), sayfa:n, kid:su.id, kim:'ogretmen'}]) }; }, '✅ +'+n+' sayfa yazıldı'); setEk(''); };
+  const bitir=async(k)=>{ await isle(s=>{ const x0=s.kitaplar.find(x=>x.id===k.id); if(!x0||x0.durum==='bitti') return {iptal:true}; return { kitaplar:s.kitaplar.map(x=>x.id===k.id?{...x, durum:'bitti', bit:Date.now(), sayfa:Number(x.sayfa)||Number(x.okunan)||0, imzaOgr:Date.now()}:x), yildiz:(r)=>zKitapBitir(r,{...x0, sayfa:Number(x0.sayfa)||Number(x0.okunan)||0}) }; }, '🎉 Kitap bitti! +5 yıldız'); };
+  const devam=async(k)=>{ await isle(s=>({ kitaplar:s.kitaplar.map(x=>x.id===k.id?{...x, durum:'okuyor'}:(x.durum==='okuyor'?{...x, durum:'yarim'}:x)) }), '▶️ “'+k.ad+'” kaldığı yerden devam'); };
+  const imzala=async(k)=>{ await isle(s=>({ kitaplar:s.kitaplar.map(x=>x.id===k.id?{...x, imzaOgr:x.imzaOgr?0:Date.now()}:x) })); };
+  const sil=async(k)=>{ if(!window.confirm('“'+k.ad+'” kaydı silinsin mi?')) return; await isle(s=>({ kitaplar:s.kitaplar.filter(x=>x.id!==k.id), log:s.log.filter(l=>l.kid!==k.id) })); };
+  return (<div className="fixed inset-0 bg-slate-900/50 flex items-end sm:items-center justify-center" style={{zIndex:9400}} onClick={e=>{ if(e.target===e.currentTarget) onKapat(); }}>
+    <div className="w-full max-w-2xl bg-[#fffdf8] rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-auto p-4 text-slate-800" style={{paddingBottom:'calc(16px + env(safe-area-inset-bottom))'}}>
+      <div className="flex items-center gap-2 mb-2"><div className="flex-1"><p className="text-[18px] font-black">📚 {o.ad}</p><p className="text-[12px] text-slate-500 font-bold">{zSinifEtiket(o)} · bu hafta {zOkunanSayfa(o,hb,0,harita)} sayfa · {ok.kitaplar.filter(k=>k.durum==='bitti').length} kitap bitti</p></div><button onClick={()=>zCizelgeYazdir(o,harita)} className="px-3 py-2 rounded-xl bg-violet-600 text-white text-[12px] font-black">🖨️ Çizelge</button><button aria-label="Çizelgeyi kapat" onClick={onKapat} className="w-9 h-9 rounded-full bg-slate-100 font-black">✕</button></div>
+      {su ? <div className="rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white p-3 mb-3">
+        <p className="text-[11px] font-black opacity-80">ŞU AN OKUYOR</p><p className="text-[16px] font-black">📖 {su.ad}{su.yazar?<span className="font-bold opacity-80"> · {su.yazar}</span>:null}</p>
+        <p className="text-[12px] opacity-90">{zGunKisa(su.bas)}'den beri · {Number(su.okunan)||0}{su.sayfa?(' / '+su.sayfa):''} sayfa</p>
+        {su.sayfa>0 && <div className="h-2 bg-white/25 rounded-full mt-1.5 overflow-hidden"><div className="h-full bg-white" style={{width:Math.min(100,Math.round(100*(Number(su.okunan)||0)/su.sayfa))+'%'}}></div></div>}
+        <div className="flex flex-wrap gap-1.5 mt-2">{[5,10,20,30,50].map(n=>(<button key={n} disabled={yuk} onClick={()=>sayfaEkle(n)} className="px-3 py-1.5 rounded-full bg-white text-emerald-800 text-[12px] font-black disabled:opacity-50">+{n} sayfa</button>))}
+          <input value={ek} onChange={e=>setEk(e.target.value)} inputMode="numeric" placeholder="sayfa" className="w-16 px-2 py-1 rounded-full text-slate-800 text-[12px] font-black outline-none" /><button disabled={yuk} onClick={()=>sayfaEkle(ek)} className="px-3 py-1.5 rounded-full bg-emerald-900/40 text-[12px] font-black">Ekle</button>
+          <button disabled={yuk} onClick={()=>bitir(su)} className="ml-auto px-3 py-1.5 rounded-full bg-amber-300 text-amber-950 text-[12px] font-black">🏁 Bitirdi</button></div>
+      </div> : <p className="text-[12.5px] text-slate-500 mb-2">Şu an okuduğu bir kitap yok — aşağıdan başlatın.</p>}
+      <div className="rounded-2xl border border-slate-200 bg-white p-3 mb-3 space-y-2">
+        <p className="text-[12.5px] font-black text-slate-700">📖 Yeni kitap başlat</p>
+        {(kutuphane||[]).length>0 && <div className="flex gap-1.5 overflow-auto pb-1">{kutuphane.slice(0,40).map(b=>(<button key={b.id} disabled={yuk} onClick={()=>baslat(b.ad,b.yazar,b.sayfa)} className={"shrink-0 px-2.5 py-1 rounded-full text-[11.5px] font-black border "+(b.ortak?'bg-amber-50 border-amber-300 text-amber-900':'bg-slate-50 border-slate-200 text-slate-700')}>{b.ortak?'⭐ ':''}{b.ad}</button>))}</div>}
+        <div className="flex flex-wrap gap-1.5"><input value={kitap} onChange={e=>setKitap(e.target.value)} placeholder="Kitap adı" className="flex-1 min-w-[140px] px-3 py-2 rounded-xl border border-slate-200 text-sm" /><input value={yazar} onChange={e=>setYazar(e.target.value)} placeholder="Yazar" className="w-32 px-3 py-2 rounded-xl border border-slate-200 text-sm" /><input value={sayfa} onChange={e=>setSayfa(e.target.value)} inputMode="numeric" placeholder="Sayfa" className="w-20 px-3 py-2 rounded-xl border border-slate-200 text-sm" /><button disabled={yuk} onClick={()=>baslat(kitap,yazar,sayfa)} className="px-4 py-2 rounded-xl bg-emerald-600 text-white font-black text-[13px]">Başlat</button></div>
+      </div>
+      <p className="text-[12.5px] font-black text-slate-700 mb-1">📋 Kitap Takip Çizelgesi</p>
+      <div className="rounded-2xl border-2 border-slate-700 overflow-hidden bg-white">
+        <div className="grid grid-cols-[1fr_62px_62px_48px_64px] text-[10.5px] font-black"><div className="bg-sky-100 px-2 py-1.5">Kitap Adı</div><div className="bg-violet-100 px-1 py-1.5">Başlama</div><div className="bg-yellow-100 px-1 py-1.5">Bitiş</div><div className="bg-cyan-100 px-1 py-1.5">Sayfa</div><div className="bg-pink-100 px-1 py-1.5">İmza</div></div>
+        {ok.kitaplar.length===0 && <p className="text-center text-slate-400 text-[12px] py-4">Henüz kayıt yok</p>}
+        {ok.kitaplar.slice().reverse().map(k=>(<div key={k.id} className="grid grid-cols-[1fr_62px_62px_48px_64px] text-[11.5px] border-t border-slate-300 items-center">
+          <div className="px-2 py-1.5 min-w-0"><b className="block truncate">{k.ad}</b>{k.yazar?<span className="text-[10px] text-slate-500 block truncate">{k.yazar}</span>:null}<button onClick={()=>sil(k)} className="text-[10px] text-rose-500 font-bold">sil</button></div>
+          <div className="px-1">{zGunKisa(k.bas)}</div><div className="px-1">{k.durum==='bitti'?zGunKisa(k.bit):k.durum==='yarim'?<button onClick={()=>devam(k)} className="text-amber-600 font-black text-left leading-tight">yarım<br/>▶ devam</button>:<span className="text-emerald-600 font-black">okuyor</span>}</div><div className="px-1 font-black">{k.durum==='bitti'?(k.sayfa||'—'):((Number(k.okunan)||0)+(k.sayfa?('/'+k.sayfa):''))}</div>
+          <div className="px-1 text-[10px] leading-tight">{k.imzaVeli?<span className="block text-emerald-700 font-black">✍️ Veli</span>:null}<button onClick={()=>imzala(k)} className={"font-black "+(k.imzaOgr?'text-indigo-700':'text-slate-400')}>{k.imzaOgr?'✔️ Öğrt.':'☐ Onayla'}</button></div>
+        </div>))}
+      </div>
+    </div>
+  </div>);
+};
+
+/* —— Öğretmen: Kitap Kurdu merkezi —— */
+const ZKitapKurduMerkezi = ({ db, ogrenciler, user }) => {
+  const kd=useOkulDoc(db,'k12_kutuphane'); const kurd=useOkulDoc(db,'k12_kitapkurdu');
+  const kutuphane=((kd&&kd.liste)||[]).filter(Boolean);
+  const ogr=(ogrenciler||[]).filter(o=>o&&!zOnurDemo(o.ad));
+  const siniflar=[]; ogr.forEach(o=>{ const s=zSinifEtiket(o); if(s && siniflar.indexOf(s)<0) siniflar.push(s); }); siniflar.sort((a,b)=>a.localeCompare(b,'tr',{numeric:true}));
+  const [sinif,setSinif]=useState(()=>{ try{ return localStorage.getItem('z_kk_sinif')||''; }catch(e){ return ''; } });
+  const [sek,setSek]=useState('tablo'); const [acik,setAcik]=useState(null); const [aralik,setAralik]=useState('hafta'); const [yuk,setYuk]=useState(false);
+  const aktifSinif=siniflar.indexOf(sinif)>=0?sinif:(siniflar[0]||'');
+  const okd=useOkulDoc(db, zOkumaAnahEt(aktifSinif)); const harita=zOkumaHarita(okd);
+  const sinifOgr=ogr.filter(o=>zSinifEtiket(o)===aktifSinif).sort((a,b)=>String(a.ad).localeCompare(String(b.ad),'tr'));
+  const simdi=Date.now(); const ar=sek==='rapor'?'hafta':aralik; const bas=ar==='hafta'?zHaftaBas():ar==='7'?simdi-7*86400000:new Date(new Date().getFullYear(),new Date().getMonth(),1).getTime();
+  const sirali=sinifOgr.map(o=>({o, s:zOkunanSayfa(o,bas,0,harita), su:zSuAnOkuyor(o,harita), b:zOkuma(o,harita).kitaplar.filter(k=>k.durum==='bitti').length})).sort((a,b)=>b.s-a.s);
+  const toplam=sirali.reduce((t,x)=>t+x.s,0);
+  const buHafta=zHaftaAnah(); const secili=((kurd&&kurd.liste)||[]).filter(x=>x&&x.hafta===buHafta&&x.sinif===aktifSinif);
+  const cuma=new Date().getDay()===5;
+  const acO=acik?ogr.find(o=>o.id===acik):null;
+  const kurduSec=async(x)=>{ const hs=x?zOkunanSayfa(x.o,zHaftaBas(),0,harita):0; if(!x||!hs){ alert('Bu hafta sayfa kaydı olan bir öğrenci seçin.'); return; }
+    const ks=secili.find(k=>k.ogrenciId===x.o.id); if(ks){ zKitapKurduSertifika(x.o,ks.sayfa||hs,ks.ogretmen||(user&&user.name)||'',ks.kitap||(x.su?x.su.ad:'')); return; }
+    if(yuk) return; if(!window.confirm('“'+x.o.ad+'” bu haftanın Kitap Kurdu seçilsin mi? (+20 yıldız, sınıf velilerine duyuru)')) return;
+    setYuk(true); try{
+      const kl=await zTazeListe(db,'k12_kitapkurdu'); if(!kl) return; const bu=kl.filter(k=>k&&k.hafta===buHafta&&k.sinif===aktifSinif);
+      if(bu.some(k=>k.ogrenciId===x.o.id)){ toast('Bu öğrenci bu hafta zaten seçildi.','amber'); return; }
+      if(bu.length && !window.confirm('Bu hafta '+aktifSinif+' için zaten seçildi: '+bu.map(k=>k.ad).join(', ')+'. '+x.o.ad+' de eklensin mi? (eşitlik vb.)')) return;
+      const kayit={id:yeniId(), hafta:buHafta, sinif:aktifSinif, ogrenciId:x.o.id, ad:x.o.ad, sayfa:hs, kitap:x.su?x.su.ad:'', ogretmen:(user&&user.name)||'', ts:Date.now()};
+      if(!(await okulYaz(db,'k12_kitapkurdu',{liste:[kayit].concat(kl).slice(0,400)}))) return;
+      await zOgrGuncelle(db,x.o.id,o=>zYildizEkle(o,20,'🐛📚 Haftanın Kitap Kurdu ('+hs+' sayfa)',(user&&user.name)||'','kitap'));
+      try{ const pano=await zTazeListe(db,'k12_pano'); if(pano) await okulYaz(db,'k12_pano',{liste:[{id:yeniId(), sinif:x.o.sinif, sube:x.o.sube||'', metin:'🐛📚 Haftanın Kitap Kurdu: '+x.o.ad+'!\nBu hafta '+hs+' sayfa okudu'+(x.su?(' (“'+x.su.ad+'”)'):'')+'. Tebrikler! Okuyan çocuk, düşünen çocuk 🌟', ogretmen:(user&&user.name)||'Öğretmen', ts:Date.now(), kaynak:'kitapkurdu', bitis:Date.now()+7*86400000}].concat(pano)}); }catch(e){}
+      toast('🏆 '+x.o.ad+' haftanın Kitap Kurdu! Sertifikayı “🏆 Sertifika” düğmesinden açın.','green');
+    } finally { setYuk(false); }
+  };
+  const raporYaz=()=>{ const sirali_=sirali; const e=(s)=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    const html='<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Haftalık Okuma Raporu</title><style>body{font-family:system-ui,sans-serif;margin:22px;color:#0f172a}h1{font-size:20px;margin:0 0 4px}small{color:#64748b}table{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px}th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left}th{background:#ecfdf5}td.s{text-align:center}tr.k td{background:#fef3c7;font-weight:700}.btn{position:fixed;top:10px;right:10px;background:#059669;color:#fff;border:0;border-radius:10px;padding:10px 14px;font-weight:800}@media print{.btn{display:none}}</style></head><body><button class="btn" onclick="print()">🖨️ Yazdır / PDF</button>'
+      +'<h1>📚 Haftalık Okuma Raporu · '+e(aktifSinif)+'</h1><small>'+e(zGunKisa(bas))+' – '+e(zGunKisa(simdi))+' · toplam '+toplam+' sayfa · Değişim Koleji</small>'
+      +'<table><tr><th>#</th><th>Öğrenci</th><th>Okunan sayfa</th><th>Şu an okuduğu kitap</th><th>Biten kitap (toplam)</th></tr>'+sirali.map((x,i)=>'<tr class="'+(secili.some(k=>k.ogrenciId===x.o.id)?'k':'')+'"><td class="s">'+(i+1)+'</td><td>'+e(x.o.ad)+(secili.some(k=>k.ogrenciId===x.o.id)?' 🐛🏆':'')+'</td><td class="s">'+x.s+'</td><td>'+e(x.su?x.su.ad:'—')+'</td><td class="s">'+x.b+'</td></tr>').join('')+'</table></body></html>';
+    try{ const w=window.open('','_blank'); if(w){ w.document.open(); w.document.write(html); w.document.close(); return; } }catch(err){} };
+  const waMetin=()=>{ const L=['📚 '+aktifSinif+' · Haftalık okuma ('+zGunKisa(bas)+' – '+zGunKisa(simdi)+')','Toplam: '+toplam+' sayfa',''].concat(sirali.filter(x=>x.s>0).slice(0,10).map((x,i)=>(i+1)+'. '+x.o.ad+' — '+x.s+' sayfa'));
+    const m=L.join('\n'); try{ navigator.clipboard.writeText(m).then(()=>toast('📋 Kopyalandı','green'),()=>window.prompt('Kopyalayın:',m)); }catch(e){ window.prompt('Kopyalayın:',m); } };
+  return (<div className="space-y-3">
+    <div className="rounded-3xl bg-gradient-to-br from-emerald-500 via-teal-500 to-sky-500 text-white p-4 shadow-md">
+      <p className="text-[20px] font-black">🐛📚 Kitap Kurdu Takip</p>
+      <p className="text-[12px] text-white/90">Kim hangi kitabı okuyor, haftada kaç sayfa · Cuma raporu ve sertifika · fotoğraftan toplu kitap</p>
+      <div className="flex gap-2 mt-2 items-center"><select value={aktifSinif} onChange={e=>{ setSinif(e.target.value); setAcik(null); try{ localStorage.setItem('z_kk_sinif',e.target.value); }catch(_){} }} className="flex-1 px-3 py-2 rounded-xl text-slate-800 text-sm font-black">{siniflar.map(s=>(<option key={s} value={s}>{s}</option>))}</select><span className="text-[12px] font-black bg-white/20 rounded-xl px-3 py-2">{toplam} sayfa</span></div>
+    </div>
+    {cuma && sek!=='rapor' && <button onClick={()=>setSek('rapor')} className="w-full rounded-2xl bg-amber-100 border border-amber-300 text-amber-900 font-black text-[13px] py-2.5">🗓️ Bugün Cuma — Haftanın Kitap Kurdu'nu seçme zamanı! ›</button>}
+    <div className="flex gap-1.5">{[['tablo','📊 Sınıf'],['rapor','🏆 Cuma Raporu'],['kutup','📚 Kütüphane']].map(([k,a])=>(<button key={k} onClick={()=>setSek(k)} className={'flex-1 py-2 rounded-xl text-[12.5px] font-black '+(sek===k?'bg-slate-900 text-white':'bg-white border border-slate-200 text-slate-600')}>{a}</button>))}</div>
+    {sek==='tablo' && <div className="flex gap-1.5">{[['hafta','Bu hafta'],['7','Son 7 gün'],['ay','Bu ay']].map(([k,a])=>(<button key={k} onClick={()=>setAralik(k)} className={'px-3 py-1 rounded-full text-[11.5px] font-black '+(aralik===k?'bg-emerald-600 text-white':'bg-slate-100 text-slate-600')}>{a}</button>))}</div>}
+    {sek==='tablo' && <div className="rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100">
+      {sirali.length===0 && <p className="text-center text-slate-400 py-6 text-sm">Bu sınıfta öğrenci yok.</p>}
+      {sirali.map((x,i)=>(<button key={x.o.id} onClick={()=>setAcik(x.o.id)} className="w-full text-left flex items-center gap-2.5 px-3 py-2.5">
+        <span className={'w-7 h-7 rounded-full flex items-center justify-center text-[12px] font-black '+(i===0&&x.s?'bg-amber-400 text-white':i===1&&x.s?'bg-slate-300 text-white':i===2&&x.s?'bg-orange-300 text-white':'bg-slate-100 text-slate-500')}>{i+1}</span>
+        <span className="flex-1 min-w-0"><b className="text-[13.5px] block truncate">{x.o.ad}{secili.some(k=>k.ogrenciId===x.o.id)?' 🐛🏆':''}</b><span className="text-[11px] text-slate-500 block truncate">{x.su?('📖 '+x.su.ad+(x.su.sayfa?(' · '+(Number(x.su.okunan)||0)+'/'+x.su.sayfa):'')):'Kitap başlatılmadı'} · {x.b} kitap bitti</span></span>
+        <span className="text-right"><b className="text-[16px] text-emerald-700 tabular-nums">{x.s}</b><span className="block text-[9.5px] text-slate-400 font-black">SAYFA</span></span>
+      </button>))}
+    </div>}
+    {sek==='rapor' && <div className="space-y-2">
+      <div className="grid grid-cols-3 gap-2">{sirali.slice(0,3).map((x,i)=>(<div key={x.o.id} className={'rounded-2xl p-2.5 text-center '+['bg-amber-100','bg-slate-100','bg-orange-100'][i]}><div className="text-[24px]">{['🥇','🥈','🥉'][i]}</div><b className="text-[12.5px] block leading-tight">{x.o.ad}</b><span className="text-[12px] font-black text-emerald-700">{x.s} sayfa</span></div>))}</div>
+      {secili.length>0 && <p className="text-[12.5px] font-black text-amber-800 bg-amber-50 rounded-xl px-3 py-2">🏆 Bu haftanın Kitap Kurdu: {secili.map(k=>k.ad+' ('+k.sayfa+' sayfa)').join(', ')}</p>}
+      <p className="text-[12px] text-slate-600">Bu haftanın (Pazartesi'den bugüne) sıralaması. Haftanın Kitap Kurdu'nu seçin: +20 yıldız, sınıf velilerine duyuru ve basılabilir sertifika.</p>
+      <div className="rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100">{sirali.filter(x=>x.s>0).map((x,i)=>(<div key={x.o.id} className="flex items-center gap-2 px-3 py-2"><span className="w-6 text-center font-black text-slate-500">{i+1}</span><span className="flex-1 min-w-0 text-[13px] font-black truncate">{x.o.ad}</span><span className="text-[12px] font-black text-emerald-700">{x.s} s.</span><button disabled={yuk} onClick={()=>kurduSec(x)} className={'px-2.5 py-1.5 rounded-xl text-[11.5px] font-black '+(secili.some(k=>k.ogrenciId===x.o.id)?'bg-amber-500 text-white':'bg-amber-100 text-amber-900')}>{secili.some(k=>k.ogrenciId===x.o.id)?'🏆 Sertifika':'Kitap Kurdu seç'}</button></div>))}{sirali.every(x=>!x.s) && <p className="text-center text-slate-400 text-sm py-5">Bu aralıkta sayfa kaydı yok.</p>}</div>
+      <div className="grid grid-cols-2 gap-2"><button onClick={raporYaz} className="py-2.5 rounded-xl bg-slate-800 text-white font-black text-[13px]">🖨️ Rapor yazdır / PDF</button><button onClick={waMetin} className="py-2.5 rounded-xl bg-emerald-600 text-white font-black text-[13px]">📋 WhatsApp metni</button></div>
+    </div>}
+    {sek==='kutup' && <ZKutuphane db={db} kutuphane={kutuphane} kdHazir={!!kd} harita={harita} sinifOgr={sinifOgr} aktifSinif={aktifSinif} user={user} />}
+    {acO && <ZOkumaOgrenci db={db} o={acO} harita={harita} kutuphane={kutuphane} user={user} onKapat={()=>setAcik(null)} />}
+  </div>);
+};
+
+/* —— Kütüphane: tek tek · yapıştır · fotoğraftan (yapay zekâ) · ortak kitap —— */
+const ZKutuphane = ({ db, kutuphane, kdHazir, harita, sinifOgr, aktifSinif, user }) => {
+  const [ad,setAd]=useState(''); const [yz,setYz]=useState(''); const [sy,setSy]=useState(''); const [yapis,setYapis]=useState(''); const [aday,setAday]=useState([]); const [okuyor,setOkuyor]=useState(false); const [ara,setAra]=useState('');
+  const kaydet=async(yeni)=>{ yeni=(yeni||[]).filter(b=>b&&String(b.ad||'').trim()); if(!yeni.length){ alert('Eklenecek kitap seçilmedi.'); return undefined; }
+    const taze=await zTazeListe(db,'k12_kutuphane'); if(!taze) return undefined; const var_={}; taze.forEach(b=>{ if(b) var_[zNorm(b.ad)]=1; });
+    const ek=[]; yeni.forEach(b=>{ const k=zNorm(b.ad); if(!k||var_[k]) return; var_[k]=1; ek.push({id:yeniId(), ad:String(b.ad).trim().slice(0,120), yazar:String(b.yazar||'').trim().slice(0,80), sayfa:Number(b.sayfa)||0, ortak:false, ts:Date.now(), ekleyen:(user&&user.name)||''}); });
+    if(!ek.length){ toast('Bu kitaplar zaten listede.','amber'); return 0; } const ok=await okulYaz(db,'k12_kutuphane',{liste:ek.concat(taze).slice(0,1500)}); if(!ok) return undefined; toast('📚 '+ek.length+' kitap kütüphaneye eklendi','green'); return ek.length; };
+  const kutupDegis=async(f)=>{ const taze=await zTazeListe(db,'k12_kutuphane'); if(!taze) return; await okulYaz(db,'k12_kutuphane',{liste:f(taze.filter(Boolean))}); };
+  const tekEkle=async()=>{ if(!ad.trim()) return; const n=await kaydet([{ad,yazar:yz,sayfa:sy}]); if(n!==undefined){ setAd(''); setYz(''); setSy(''); } };
+  const yapisEkle=async()=>{ const l=yapis.split(/\n+/).map(s=>s.trim()).filter(Boolean).map(s=>{ const p=s.split(/\s[-–—|;]\s|\t|;/).map(x=>x.trim()); const sn=(p.find(x=>/^\d{1,4}$/.test(x))||''); return {ad:p[0], yazar:(p[1]&&!/^\d+$/.test(p[1]))?p[1]:'', sayfa:sn}; }); if(!l.length) return; const n=await kaydet(l); if(n!==undefined) setYapis(''); };
+  const foto=async(e)=>{ const fl=Array.from(e.target.files||[]); e.target.value=''; if(!fl.length) return; setOkuyor(true); let hepsi=[];
+    for(const f of fl.slice(0,10)){ try{ const g=await zGorselHazirla(f); const t=await geminiGorsel('Bu fotoğrafta masaya dizilmiş ya da rafta duran çocuk kitapları var. Kitapların kapak ve sırtlarındaki ADLARI ve varsa YAZARLARINI oku. Yalnızca gerçekten okuyabildiğin kitapları yaz, tahmin uydurma. Yanıt: JSON dizi [{"ad":"Kitap adı","yazar":"Yazar adı ya da boş"}]. Türkçe karakterleri doğru yaz.', g.base64, g.mime, true); const d=zJsonDizi(t)||[]; d.forEach(x=>{ if(x&&x.ad) hepsi.push({ad:String(x.ad).trim(), yazar:String(x.yazar||'').trim(), sec:true}); }); }catch(err){} }
+    const gor={}; hepsi=hepsi.filter(x=>{ const k=zNorm(x.ad); if(!k||gor[k]) return false; gor[k]=1; return true; });
+    setOkuyor(false); if(!hepsi.length){ alert('Fotoğraftan kitap adı okunamadı. Daha yakından, kapaklar düz ve aydınlık olacak şekilde çekip tekrar deneyin.'); return; } setAday(hepsi); };
+  const ortak=async(b)=>{ await kutupDegis(l=>l.map(x=>x.id===b.id?{...x, ortak:!b.ortak}:x)); };
+  const sil=async(b)=>{ if(!window.confirm('“'+b.ad+'” kütüphaneden silinsin mi?')) return; await kutupDegis(l=>l.filter(x=>x.id!==b.id)); };
+  const [mesgul,setMesgul]=useState(false);
+  const herkeseBaslat=async(b)=>{ if(mesgul||!sinifOgr.length) return; const hedef=sinifOgr.filter(o=>!zOkuma(o,harita).kitaplar.some(k=>zNorm(k.ad)===zNorm(b.ad))); if(!hedef.length){ toast('Sınıftaki herkes bu kitabı zaten başlatmış.','amber'); return; } if(!window.confirm(aktifSinif+' sınıfındaki '+hedef.length+' öğrenci için “'+b.ad+'” başlatılsın mı? (Okudukları kitap “yarım” olarak çizelgede kalır.)')) return;
+    setMesgul(true); try{ const anah=zOkumaAnahEt(aktifSinif); const taze=await zTazeListe(db,anah); if(!taze) return; const m=zOkumaHarita({liste:taze}); const ids={}; hedef.forEach(o=>{ ids[o.id]=1; });
+      const dokunma=taze.filter(x=>x&&!ids[x.id]); let n=0;
+      const yeniler=hedef.map(o=>{ const ok=zOkuma(o,m); if(ok.kitaplar.some(k=>zNorm(k.ad)===zNorm(b.ad))) return {id:o.id, ad:o.ad, kitaplar:ok.kitaplar, log:ok.log, ts:Date.now()}; n++; return {id:o.id, ad:o.ad||'', kitaplar:zYeniKitap(ok.kitaplar,{id:yeniId(), ad:b.ad, yazar:b.yazar||'', sayfa:Number(b.sayfa)||0, okunan:0, bas:Date.now(), durum:'okuyor', ortak:true, ekleyen:(user&&user.name)||''}).slice(-80), log:ok.log, ts:Date.now()}; });
+      const ok=await okulYaz(db,anah,{liste:dokunma.concat(yeniler)}); if(ok) toast('📖 '+n+' öğrenci “'+b.ad+'” okumaya başladı','green'); } finally { setMesgul(false); } };
+  const ortakDurum=(b)=>{ let bit=0, oku=0; sinifOgr.forEach(o=>{ const k=zOkuma(o,harita).kitaplar.find(x=>zNorm(x.ad)===zNorm(b.ad)); if(k){ if(k.durum==='bitti') bit++; else oku++; } }); return {bit, oku, n:sinifOgr.length}; };
+  const goster=kutuphane.filter(b=>!ara.trim()||zNorm(b.ad+' '+(b.yazar||'')).indexOf(zNorm(ara))>=0).sort((a,b)=>(b.ortak?1:0)-(a.ortak?1:0));
+  return (<div className="space-y-3">
+    <div className="rounded-2xl bg-white border border-slate-200 p-3 space-y-2">
+      <p className="text-[13px] font-black">📷 Fotoğraftan toplu ekle</p>
+      <p className="text-[11.5px] text-slate-500">Kitapları masaya kapakları görünecek şekilde dizin, fotoğrafını çekin (birden fazla fotoğraf seçebilirsiniz). Yapay zekâ adları okur, siz kontrol edip eklersiniz.</p>
+      <label className={'block text-center py-3 rounded-xl font-black text-[14px] cursor-pointer '+(okuyor?'bg-slate-200 text-slate-500':'bg-violet-600 text-white')}>{okuyor?'⏳ Kitaplar okunuyor…':'📷 Fotoğraf çek / seç'}<input type="file" accept="image/*" multiple className="hidden" disabled={okuyor||!kdHazir} onChange={foto} /></label>
+      {aday.length>0 && <div className="rounded-xl border border-violet-200 bg-violet-50 p-2 space-y-1">
+        <p className="text-[12px] font-black text-violet-900">{aday.length} kitap bulundu — yanlış olanların işaretini kaldırın, düzeltebilirsiniz:</p>
+        {aday.map((x,i)=>(<div key={i} className="flex items-center gap-1.5"><input type="checkbox" checked={x.sec} onChange={e=>setAday(aday.map((y,j)=>j===i?{...y,sec:e.target.checked}:y))} /><input value={x.ad} onChange={e=>setAday(aday.map((y,j)=>j===i?{...y,ad:e.target.value}:y))} className="flex-1 min-w-0 px-2 py-1 rounded-lg border border-violet-200 text-[12.5px]" /><input value={x.yazar} onChange={e=>setAday(aday.map((y,j)=>j===i?{...y,yazar:e.target.value}:y))} placeholder="yazar" className="w-28 px-2 py-1 rounded-lg border border-violet-200 text-[12px]" /></div>))}
+        <div className="flex gap-2 pt-1"><button onClick={async()=>{ const n=await kaydet(aday.filter(x=>x.sec)); if(n!==undefined) setAday([]); }} className="flex-1 py-2 rounded-xl bg-violet-600 text-white font-black text-[13px]">✅ Seçilenleri ekle</button><button onClick={()=>setAday([])} className="px-4 py-2 rounded-xl bg-white text-slate-600 font-black text-[13px]">Vazgeç</button></div>
+      </div>}
+    </div>
+    <div className="rounded-2xl bg-white border border-slate-200 p-3 space-y-2">
+      <p className="text-[13px] font-black">➕ Tek kitap ekle</p>
+      <div className="flex flex-wrap gap-1.5"><input value={ad} onChange={e=>setAd(e.target.value)} placeholder="Kitap adı" className="flex-1 min-w-[140px] px-3 py-2 rounded-xl border border-slate-200 text-sm" /><input value={yz} onChange={e=>setYz(e.target.value)} placeholder="Yazar" className="w-32 px-3 py-2 rounded-xl border border-slate-200 text-sm" /><input value={sy} onChange={e=>setSy(e.target.value)} inputMode="numeric" placeholder="Sayfa" className="w-20 px-3 py-2 rounded-xl border border-slate-200 text-sm" /><button onClick={tekEkle} className="px-4 py-2 rounded-xl bg-emerald-600 text-white font-black text-[13px]">Ekle</button></div>
+      <details><summary className="text-[12px] font-black text-slate-600 cursor-pointer">📋 Liste yapıştırarak toplu ekle</summary>
+        <textarea value={yapis} onChange={e=>setYapis(e.target.value)} rows="4" placeholder={'Her satıra bir kitap:\nKüçük Prens - Antoine de Saint-Exupéry - 96\nPal Sokağı Çocukları - Ferenc Molnár'} className="w-full mt-1.5 px-3 py-2 rounded-xl border border-slate-200 text-[12.5px]" /><button onClick={yapisEkle} className="w-full py-2 rounded-xl bg-slate-800 text-white font-black text-[13px]">Listeyi ekle</button></details>
+    </div>
+    <div className="rounded-2xl bg-white border border-slate-200 p-3">
+      <div className="flex items-center gap-2 mb-2"><p className="flex-1 text-[13px] font-black">📚 Kütüphane · {kutuphane.length} kitap</p><input value={ara} onChange={e=>setAra(e.target.value)} placeholder="🔎 ara" className="w-28 px-2 py-1 rounded-lg border border-slate-200 text-[12px]" /></div>
+      <p className="text-[11px] text-slate-500 mb-2">⭐ Ortak kitap: herkesin okuduğu kitap (ör. yazarını davet ettiğiniz). "Herkese başlat" ile {aktifSinif} sınıfının tamamına tek dokunuşla atanır, ilerleme burada görünür.</p>
+      <div className="space-y-1.5 max-h-[420px] overflow-auto">{goster.map(b=>{ const d=b.ortak?ortakDurum(b):null; return (<div key={b.id} className={'rounded-xl px-2.5 py-2 '+(b.ortak?'bg-amber-50 border border-amber-200':'bg-slate-50')}>
+        <div className="min-w-0"><b className="text-[13px] block">{b.ortak?'⭐ ':''}{b.ad}</b><span className="text-[11px] text-slate-500">{b.yazar||'—'}{b.sayfa?(' · '+b.sayfa+' sayfa'):''}</span></div>
+        <div className="flex items-center gap-1.5 mt-1.5">
+          <button onClick={()=>ortak(b)} className={'px-2 py-1 rounded-lg text-[11px] font-black '+(b.ortak?'bg-amber-400 text-white':'bg-white border border-slate-200 text-slate-600')}>{b.ortak?'⭐ Ortak':'☆ Ortak yap'}</button>
+          <button disabled={mesgul} onClick={()=>herkeseBaslat(b)} className="px-2 py-1 rounded-lg text-[11px] font-black bg-emerald-600 text-white">Herkese başlat</button>
+          <button onClick={()=>sil(b)} className="ml-auto px-1.5 py-1 rounded-lg text-[11px] font-black text-rose-500">🗑️</button></div>
+        {d && <div className="mt-1.5"><div className="h-2 rounded-full bg-amber-100 overflow-hidden flex"><div className="bg-emerald-500" style={{width:(d.n?100*d.bit/d.n:0)+'%'}}></div><div className="bg-amber-400" style={{width:(d.n?100*d.oku/d.n:0)+'%'}}></div></div><p className="text-[10.5px] text-slate-600 mt-0.5">{aktifSinif}: ✅ {d.bit} bitirdi · 📖 {d.oku} okuyor · {Math.max(0,d.n-d.bit-d.oku)} başlamadı</p></div>}
+      </div>); })}{goster.length===0 && <p className="text-center text-slate-400 text-[12.5px] py-4">Kütüphane boş — fotoğrafla ya da tek tek ekleyin.</p>}</div>
+    </div>
+  </div>);
+};
+
+/* —— Öğrenci & veli: okuma günlüğü (sayfa yaz · veli imzası) —— */
+const ZOkumaGunlugu = ({ db, ogrenciler, ben, rol }) => {
+  const kd=useOkulDoc(db,'k12_kutuphane'); const kurd=useOkulDoc(db,'k12_kitapkurdu'); const kutuphane=((kd&&kd.liste)||[]).filter(Boolean);
+  const okd=useOkulDoc(db, ben?zOkumaAnah(ben):'k12_okuma_genel'); const harita=zOkumaHarita(okd);
+  const [ek,setEk]=useState(''); const [ad,setAd]=useState(''); const [yuk,setYuk]=useState(false); const [dlId]=useState(()=>'zkl'+Math.random().toString(36).slice(2,8));
+  if(!ben) return null;
+  const veli=rol==='veli'; const ok=zOkuma(ben,harita); const su=zSuAnOkuyor(ben,harita); const hb=zHaftaBas(); const hafta=zOkunanSayfa(ben,hb,0,harita);
+  const sinifO=(ogrenciler||[]).filter(o=>o&&zSinifEtiket(o)===zSinifEtiket(ben)&&!zOnurDemo(o.ad)); const sira=1+sinifO.filter(o=>zOkunanSayfa(o,hb,0,harita)>hafta).length;
+  const kurdu=((kurd&&kurd.liste)||[]).filter(x=>x&&x.sinif===zSinifEtiket(ben)&&x.hafta===zHaftaAnah()); const benKurdu=kurdu.some(x=>x.ogrenciId===ben.id);
+  const isle=async(f,m)=>{ if(yuk) return; setYuk(true); let r=null; try{ r=await zOkumaYaz(db, ben, f); }finally{ setYuk(false); } if(r&&m) toast(m,'green'); };
+  const GUNLUK_SINIR=200;
+  const sayfa=async(n)=>{ n=Math.round(Number(n)||0); if(n<=0||n>GUNLUK_SINIR){ alert('1–'+GUNLUK_SINIR+' arası sayfa yazın.'); return; } if(!su){ alert('Önce okunan kitabı seçin.'); return; }
+    await isle(s=>{ const bugun=s.log.filter(l=>zGunAnah(l.t)===zGunAnah(Date.now())&&l.kim!=='ogretmen').reduce((t,l)=>t+(Number(l.sayfa)||0),0); if(bugun+n>GUNLUK_SINIR){ alert('Bugün zaten '+bugun+' sayfa yazıldı. Günlük en fazla '+GUNLUK_SINIR+' sayfa girilebilir; fazlası için öğretmene söyleyin.'); return {iptal:true}; }
+      return { kitaplar:s.kitaplar.map(k=>k.id===su.id?{...k, okunan:(Number(k.okunan)||0)+n}:k), log:s.log.concat([{id:yeniId(), t:Date.now(), sayfa:n, kid:su.id, kim:veli?'veli':'ogrenci', imzaVeli:veli?Date.now():0}]) }; }, '📖 +'+n+' sayfa! Harika 🌟'); setEk(''); };
+  const baslat=async(a,y,s)=>{ a=String(a||'').trim(); if(!a) return; await isle(st=>{ const eski=st.kitaplar.find(k=>zNorm(k.ad)===zNorm(a)&&k.durum!=='bitti'); if(eski) return { kitaplar:st.kitaplar.map(k=>k.id===eski.id?{...k, durum:'okuyor'}:(k.durum==='okuyor'?{...k, durum:'yarim'}:k)) }; return { kitaplar:zYeniKitap(st.kitaplar,{id:yeniId(), ad:a, yazar:y||'', sayfa:Number(s)||0, okunan:0, bas:Date.now(), durum:'okuyor', ekleyen:veli?'veli':'ogrenci'}) }; }, '📖 Kitap başladı!'); setAd(''); };
+  const bitir=async()=>{ if(!su) return; if(!window.confirm('“'+su.ad+'” bitti mi? 🎉')) return; await isle(s=>{ const x0=s.kitaplar.find(k=>k.id===su.id); if(!x0||x0.durum==='bitti') return {iptal:true}; return { kitaplar:s.kitaplar.map(k=>k.id===su.id?{...k, durum:'bitti', bit:Date.now(), sayfa:Number(k.sayfa)||Number(k.okunan)||0, imzaVeli:veli?Date.now():(k.imzaVeli||0)}:k), yildiz:(r)=>zKitapBitir(r,{...x0, sayfa:Number(x0.sayfa)||Number(x0.okunan)||0}) }; }, '🎉 Tebrikler, kitap bitti! +5 yıldız'); };
+  const imzaBekleyen=ok.log.filter(l=>l.t>=hb && !l.imzaVeli).length;
+  const imzala=async()=>{ await isle(s=>({ log:s.log.map(l=>l.t>=hb&&!l.imzaVeli?{...l, imzaVeli:Date.now()}:l), kitaplar:s.kitaplar.map(k=>k.durum==='bitti'&&!k.imzaVeli?{...k, imzaVeli:Date.now()}:k) }), '✍️ Bu haftanın okuması imzalandı'); };
+  return (<div className="rounded-3xl bg-gradient-to-br from-emerald-50 to-sky-50 border border-emerald-200 p-4 mb-3 space-y-2.5">
+    <div className="flex items-center gap-2"><p className="flex-1 text-[16px] font-black text-emerald-900">🐛📚 Okuma Günlüğü</p><span className="text-right"><b className="text-[20px] text-emerald-700 tabular-nums">{hafta}</b><span className="block text-[9.5px] font-black text-emerald-600">BU HAFTA SAYFA</span></span></div>
+    {kurdu.length>0 && <p className="text-[12px] font-black text-amber-900 bg-amber-100 rounded-xl px-3 py-1.5">🏆 Haftanın Kitap Kurdu: {kurdu.map(k=>k.ad+' ('+k.sayfa+' sayfa)').join(', ')}{benKurdu?(veli?' — çocuğunuz! 🎉':' — SENSİN! 🎉'):''}</p>}
+    {hafta>0 && <p className="text-[11.5px] text-emerald-800 font-bold">{veli?'Sınıfında bu hafta ':'Sınıfında bu hafta '}{sira}. sırada{veli?'':'sın'}{sira===1?' 🥇':''} · {ok.kitaplar.filter(k=>k.durum==='bitti').length} kitap bitti</p>}
+    {su ? <div className="rounded-2xl bg-white border border-emerald-100 p-3">
+      <p className="text-[11px] font-black text-slate-400">{veli?'ÇOCUĞUNUZUN OKUDUĞU KİTAP':'OKUDUĞUM KİTAP'}</p><p className="text-[15px] font-black text-slate-800">📖 {su.ad}</p>
+      <p className="text-[11.5px] text-slate-500">{Number(su.okunan)||0}{su.sayfa?(' / '+su.sayfa):''} sayfa · {zGunKisa(su.bas)}'den beri</p>
+      {su.sayfa>0 && <div className="h-2 bg-emerald-100 rounded-full mt-1 overflow-hidden"><div className="h-full bg-emerald-500" style={{width:Math.min(100,Math.round(100*(Number(su.okunan)||0)/su.sayfa))+'%'}}></div></div>}
+      <p className="text-[12px] font-black text-slate-700 mt-2">{veli?'Bugün kaç sayfa okudu?':'Bugün kaç sayfa okudun?'}</p>
+      <div className="flex flex-wrap gap-1.5 mt-1">{[5,10,15,20,30].map(n=>(<button key={n} disabled={yuk} onClick={()=>sayfa(n)} className="px-3 py-1.5 rounded-full bg-emerald-600 text-white text-[12px] font-black disabled:opacity-50">+{n}</button>))}<input value={ek} onChange={e=>setEk(e.target.value)} inputMode="numeric" placeholder="sayfa" className="w-16 px-2 py-1 rounded-full border border-emerald-200 text-[12px] font-black" /><button disabled={yuk} onClick={()=>sayfa(ek)} className="px-3 py-1.5 rounded-full bg-emerald-800 text-white text-[12px] font-black">Yaz</button><button disabled={yuk} onClick={bitir} className="ml-auto px-3 py-1.5 rounded-full bg-amber-300 text-amber-950 text-[12px] font-black">🏁 Bitti</button></div>
+    </div> : <div className="rounded-2xl bg-white border border-emerald-100 p-3 space-y-1.5">
+      <p className="text-[12.5px] font-black text-slate-700">{veli?'Çocuğunuz hangi kitabı okuyor?':'Hangi kitabı okuyorsun?'}</p>
+      {ok.kitaplar.filter(k=>k.durum==='yarim').length>0 && <div className="flex flex-wrap gap-1.5">{ok.kitaplar.filter(k=>k.durum==='yarim').slice(-4).map(k=>(<button key={k.id} disabled={yuk} onClick={()=>baslat(k.ad)} className="px-2.5 py-1 rounded-full bg-sky-100 text-sky-900 text-[11.5px] font-black">▶ {k.ad} (devam)</button>))}</div>}
+      {kutuphane.filter(b=>b.ortak&&!ok.kitaplar.some(k=>zNorm(k.ad)===zNorm(b.ad))).length>0 && <div className="flex flex-wrap gap-1.5">{kutuphane.filter(b=>b.ortak&&!ok.kitaplar.some(k=>zNorm(k.ad)===zNorm(b.ad))).slice(0,6).map(b=>(<button key={b.id} disabled={yuk} onClick={()=>baslat(b.ad,b.yazar,b.sayfa)} className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-[11.5px] font-black">⭐ {b.ad}</button>))}</div>}
+      <div className="flex gap-1.5"><input value={ad} onChange={e=>setAd(e.target.value)} list={dlId} placeholder="Kitabın adı" className="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-200 text-sm" /><button disabled={yuk} onClick={()=>{ const b=kutuphane.find(x=>zNorm(x.ad)===zNorm(ad)); baslat(ad,b&&b.yazar,b&&b.sayfa); }} className="px-4 py-2 rounded-xl bg-emerald-600 text-white font-black text-[13px]">Başla</button></div>
+      <datalist id={dlId}>{kutuphane.slice(0,300).map(b=>(<option key={b.id} value={b.ad} />))}</datalist>
+    </div>}
+    {veli && imzaBekleyen>0 && <button disabled={yuk} onClick={imzala} className="w-full py-2.5 rounded-xl bg-pink-500 text-white font-black text-[13px]">✍️ Bu haftanın okumasını imzala ({imzaBekleyen} kayıt)</button>}
+    {veli && imzaBekleyen===0 && ok.log.some(l=>l.t>=hb) && <p className="text-[11.5px] font-black text-pink-700">✍️ Bu haftanın okuması imzalı ✓</p>}
+    <button onClick={()=>zCizelgeYazdir(ben,harita)} className="w-full py-2 rounded-xl bg-white border border-violet-200 text-violet-700 font-black text-[12.5px]">🖨️ Kitap Takip Çizelgemi yazdır</button>
+  </div>);
+};
+
 const ZBildirimKutusu = ({ rol, onKapat, ilk }) => {
   const l=useZKutu(); const [ac,setAc]=useState(ilk||null); const [filtre,setFiltre]=useState('hepsi');
   useEffect(()=>{ try{ const m=(location.hash||'').match(/#zb=([^&]+)/); if(m){ setAc(decodeURIComponent(m[1])); history.replaceState(null,'',location.pathname+location.search); } }catch(e){} },[]);
