@@ -2693,6 +2693,7 @@ const OgretmenMerkezi = ({ db, user, apiKey, modelName }) => {
     { k:'odev',    ad:'Ödev Ata',   ikon:'fa-paper-plane', grup:'sinif' },
     { k:'tekrar',  ad:'Haftalık Hatırlatma', ikon:'fa-repeat', grup:'sinif' },
     { k:'kaynak',  ad:'Deneme & Kaynak', ikon:'fa-file-pdf', grup:'sinif' },
+    { k:'denemesonuc', ad:'Deneme Sonuçları', ikon:'fa-chart-line', grup:'sinif' },
     { k:'mebkitap', ad:'MEB Kitapları', ikon:'fa-book-bookmark', grup:'sinif' },
     { k:'kitaptakip', ad:'Kitap Kurdu', ikon:'fa-book-open', grup:'sinif' },
     { k:'toplukitap', ad:'Toplu Kitap', ikon:'fa-book', grup:'sinif' },
@@ -2859,6 +2860,7 @@ const OgretmenMerkezi = ({ db, user, apiKey, modelName }) => {
         {!yukleniyor && sekme==='katilim' && <KatilimTakip db={db} />}
         {!yukleniyor && sekme==='tekrar' && <TekrarHatirlatma db={db} user={user} />}
         {!yukleniyor && sekme==='kaynak' && <KaynakPaylas db={db} user={user} />}
+        {!yukleniyor && sekme==='denemesonuc' && <ZBolumKalkani ad="Deneme Sonuçları"><ZDenemeMerkezi db={db} ogrenciler={ogrenciler} user={user} /></ZBolumKalkani>}
         {!yukleniyor && sekme==='mebkitap' && <MebKitaplar db={db} user={user} duzenlenebilir={true} />}
         {!yukleniyor && sekme==='kitaptakip' && <ZBolumKalkani ad="Kitap Kurdu"><ZKitapKurduMerkezi db={db} ogrenciler={ogrenciler} user={user} /></ZBolumKalkani>}
         {!yukleniyor && sekme==='toplukitap' && <TopluKitap db={db} ogrenciler={ogrenciler} />}
@@ -3684,6 +3686,7 @@ const OgrenciMerkezi = ({ db, user }) => {
       <ZSekme ad="ben"><Katla id="ob-takvim" baslik="Okul Takvimi" ikon="🗓️" renk="from-sky-500 to-blue-600"><OkulTakvimi db={db} duzenlenebilir={false} /></Katla></ZSekme>
 
       <ZSekme ad="ben">{ben && <ZBolumKalkani ad="yazilikart" sessiz={true}><ZYaziliKart db={db} ogr={ben} /></ZBolumKalkani>}</ZSekme>
+      <ZSekme ad="ben">{ben && <Katla id="ob-deneme" baslik="Deneme Karnem" ikon="📈" renk="from-indigo-600 to-violet-600" alt="Aylık deneme sonuçların, gelişimin ve sana özel öneriler"><ZBolumKalkani ad="denemekarne" sessiz={true}><ZDenemeKarnem db={db} ben={ben} /></ZBolumKalkani></Katla>}</ZSekme>
       <ZSekme ad="ben">{ben && <Katla id="ob-deger" baslik="Haftalık Değerlendirmem" ikon="📊" renk="from-indigo-500 to-fuchsia-600" alt="Deneme sonuçların ve gelişim grafiğin"><DegerlendirmeRapor db={db} ogrenci={ben} ogrenciler={ogrenciler} veliModu={true} /></Katla>}</ZSekme>
       <ZSekme ad="ben">{ben && <Katla id="ob-gelisim" baslik="Gelişim Karnem" ikon="📈" renk="from-violet-500 to-purple-600"><GelisimKarnesi db={db} ogrenci={ben} saltOkunur={true} /></Katla>}</ZSekme>
 
@@ -3902,6 +3905,7 @@ const VeliMerkezi = ({ db, user }) => {
           </ZSekme>
           <ZSekme ad="cocuk"><ZBolumKalkani ad="yazilikart" sessiz={true}><ZYaziliKart db={db} ogr={cocuk} /></ZBolumKalkani></ZSekme>
           <ZSekme ad="cocuk">
+          <Katla id="vb-deneme" baslik="Deneme Karnesi" ikon="📈" renk="from-indigo-600 to-violet-600" alt="Aylık deneme sonuçları, ay ay gelişim, öneriler ve çalışma planı"><ZBolumKalkani ad="denemekarne" sessiz={true}><ZDenemeKarnem db={db} ben={cocuk} veliModu={true} /></ZBolumKalkani></Katla>
           <Katla id="vb-deger" baslik="Haftalık Değerlendirme" ikon="📊" renk="from-indigo-500 to-fuchsia-600" alt="Deneme sonuçları, davranış ve gelişim grafiği"><DegerlendirmeRapor db={db} ogrenci={cocuk} ogrenciler={ogrenciler} veliModu={true} /></Katla>
           </ZSekme>
           <ZSekme ad="cocuk">
@@ -9681,7 +9685,7 @@ const ZYaziliYonetim = ({ db }) => {
     <p className="text-[10.5px] text-slate-400 mt-2">Notu girilmiş ders yoksa liste boş görünür.</p></div>);
 };
 
-const LOCAL_SURUM = 92;
+const LOCAL_SURUM = 93;
 /* v55: yeni sürüm dosyada görülünce kendiliğinden güncelle (yazı yazılmıyorsa; döngü korumalı) */
 function zOtoGuncelle(no){ try{ const k='zoto_'+no; if(sessionStorage.getItem(k)) return; const yap=()=>{ try{ const a=document.activeElement; if(a&&(/INPUT|TEXTAREA|SELECT/.test(a.tagName)||a.isContentEditable)) return false; if(window.ZKAYIT_SURUYOR) return false; sessionStorage.setItem(k,'1'); try{ toast('🔄 Yeni sürüm yükleniyor…','green'); }catch(e){} setTimeout(()=>{ try{ location.replace(location.pathname+'?v='+Date.now()+location.hash); }catch(e){ location.reload(); } },1200); return true; }catch(e){ return false; } };
   /* Çalışırken asla yenileme: yalnızca açılışın ilk 20 sn'sinde ya da uygulama arka plandan geri açılınca */
@@ -11926,6 +11930,378 @@ const ZOkumaGunlugu = ({ db, ogrenciler, ben, rol }) => {
   </div>);
 };
 
+/* ============================================================================
+   v93 · 📈 DENEME KARNESİ — aylık deneme sınavı sonuçları
+   Öğretmen: sınıf seç → ay seç → sonuç PDF'i / fotoğrafı yükle → yapay zekâ okur → öğrenci eşleşir → kaydet & yayınla
+   Öğrenci & veli: son sınav, aylık gelişim grafiği, ders ders net, güçlü yanlar, odak dersler, eksik konular,
+                   bu ayın yapılacakları, siteden uygun çalışmalar, yapay zekâ 4 haftalık yol haritası, yazdır
+   Veri: sınıf başına k12_deneme_<sınıf> {liste:[{id,ad,ay,yayin,sinif,dersler:[{ad,soru}],
+         sonuc:[{ogrId,ad,pdfAd,d:{ders:{d,y,b,net}},net,puan,sira:{sinif,okul,genel},eksik:[]}],yayinda,duyuruTs,yildiz,ekleyen,ts}]}  ← yalnız öğretmen
+         Yayınlanınca her öğrenciye AYRI belge: k12_deneme_ogr_<öğrenciId> {liste:[{…sınav, sonuc:[yalnız kendi satırı], ozet:{kisi,ortNet,ortYuzde,dersOrt,sira}}]}
+         → veli/öğrenci cihazına başka çocukların sonuçları ve taslaklar hiç inmez; sınıf/şube değişse de geçmiş sonuçlar kaybolmaz.
+   (36 haftalık değerlendirme sistemi birebir yerinde; bu modül ondan bağımsızdır)
+   ============================================================================ */
+const ZDEN_AYLAR=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+function zDenAnah(etiket){ return 'k12_deneme_'+(zAnahtar(etiket||'')||'genel'); }
+function zDenOgrAnah(id){ return 'k12_deneme_ogr_'+(zAnahtar(id||'')||'yok'); }
+function zDenAyAd(ay){ const m=String(ay||'').match(/^(\d{4})-(\d{2})$/); return m?(ZDEN_AYLAR[Number(m[2])-1]+' '+m[1]):String(ay||''); }
+function zDenAyKisa(ay){ const m=String(ay||'').match(/^(\d{4})-(\d{2})$/); return m?ZDEN_AYLAR[Number(m[2])-1].slice(0,3):String(ay||''); }
+function zDenBuAy(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
+function zDenSayi(v){ if(v===null||v===undefined||v==='') return null; if(typeof v==='number') return isFinite(v)?v:null; let t=String(v).trim().split(/[\/\s]/)[0]; if(t.indexOf(',')>=0 && t.indexOf('.')>=0) t=t.replace(/\./g,''); t=t.replace(',','.').replace(/[^0-9.\-]/g,''); if(!t||t==='-'||t==='.') return null; const n=Number(t); return isNaN(n)?null:n; }
+function zDenYuvarla(n){ return n===null||n===undefined?null:Math.round(n*100)/100; }
+function zDenNetYaz(n){ return n===null||n===undefined?'–':String(zDenYuvarla(n)).replace('.',','); }
+/* Ders adlarını tek biçime getir (PDF'te "TÜRKÇE", "Mat.", "Fen B." …) */
+function zDenDersAd(x){ const n=zNorm(x).replace(/[^a-z ]/g,' ').replace(/\s+/g,' ').trim();
+  if(/^turk|turkce/.test(n)) return 'Türkçe'; if(/^mat/.test(n)) return 'Matematik'; if(/^fen/.test(n)) return 'Fen Bilimleri';
+  if(/inkilap|ataturk|t ?c ?ink/.test(n)) return 'T.C. İnkılap Tarihi'; if(/^sos/.test(n)) return 'Sosyal Bilgiler';
+  if(/ingiliz|^ing|yabanci|english/.test(n)) return 'İngilizce'; if(/^din|ahlak/.test(n)) return 'Din Kültürü'; if(/^hayat/.test(n)) return 'Hayat Bilgisi';
+  return String(x||'').trim().slice(0,40); }
+const ZDEN_RENK={'Türkçe':'#e11d48','Matematik':'#2563eb','Fen Bilimleri':'#059669','Sosyal Bilgiler':'#d97706','T.C. İnkılap Tarihi':'#b45309','İngilizce':'#7c3aed','Din Kültürü':'#0d9488','Hayat Bilgisi':'#16a34a'};
+function zDenRenk(ad,i){ return ZDEN_RENK[ad]||DEG_RENK[(i||0)%DEG_RENK.length]; }
+/* Sınavdaki bir öğrencinin satırı */
+function zDenSatir(s, ogrId){ return ((s&&s.sonuc)||[]).find(r=>r&&r.ogrId===ogrId)||null; }
+function zDenToplamSoru(s, r){ return ((s&&s.dersler)||[]).filter(d=>!r || (r.d&&r.d[d.ad])).reduce((t,d)=>t+(Number(d.soru)||0),0); }
+function zDenDersYuzde(s, r, dersAd){ const d=((s&&s.dersler)||[]).find(x=>x.ad===dersAd); const v=r&&r.d&&r.d[dersAd]; if(!d||!v) return null; const so=Number(d.soru)||0; const net=zDenSayi(v.net); if(!so||net===null) return null; return Math.max(0,Math.min(100,Math.round(net/so*100))); }
+/* Genel başarı: yalnız öğrencinin girdiği ve soru sayısı bilinen derslerin toplam neti / toplam sorusu */
+function zDenGenelYuzde(s, r){ if(!r||!r.d) return null; let net=0, so=0; ((s&&s.dersler)||[]).forEach(d=>{ const v=r.d[d.ad]; const n=v?zDenSayi(v.net):null; const q=Number(d.soru)||0; if(n!==null && q>0){ net+=n; so+=q; } }); return so?Math.max(0,Math.min(100,Math.round(net/so*100))):null; }
+function zDenSinifOrtNet(s, dersAd){ if(s&&s.ozet){ const v=dersAd?((s.ozet.dersOrt||{})[dersAd]):s.ozet.ortNet; return v===undefined?null:v; } const l=((s&&s.sonuc)||[]).map(r=>dersAd?zDenSayi(r.d&&r.d[dersAd]&&r.d[dersAd].net):zDenSayi(r.net)).filter(v=>v!==null); return l.length?zDenYuvarla(l.reduce((a,b)=>a+b,0)/l.length):null; }
+function zDenSinifOrtYuzde(s){ if(s&&s.ozet) return s.ozet.ortYuzde===undefined?null:s.ozet.ortYuzde; const l=((s&&s.sonuc)||[]).map(r=>zDenGenelYuzde(s,r)).filter(v=>v!==null); return l.length?Math.round(l.reduce((a,b)=>a+b,0)/l.length):null; }
+function zDenSirala(liste){ return (liste||[]).filter(Boolean).slice().sort((a,b)=>String(a.ay).localeCompare(String(b.ay))||((a.ts||0)-(b.ts||0))); }
+/* Sınıf içi sıra (PDF'te yoksa nete göre hesaplanır) */
+function zDenKisi(s){ return (s&&s.ozet&&s.ozet.kisi)||((s&&s.sonuc)||[]).length; }
+function zDenSinifSira(s, ogrId){ if(s&&s.ozet) return s.ozet.sira||null; const r=zDenSatir(s,ogrId); if(!r) return null; const n=zDenSayi(r.net); const hes=n===null?null:1+((s.sonuc||[]).filter(x=>(zDenSayi(x.net)||0)>n).length); const pd=r.sira&&zDenSayi(r.sira.sinif); return (pd && pd>=1 && pd<=(s.sonuc||[]).length)?pd:hes; }
+/* Yayın: her öğrencinin kendi belgesine yalnız kendi satırı + sınıf özeti yazılır */
+function zDenOgrKayit(s, r){ const dersOrt={}; (s.dersler||[]).forEach(d=>{ dersOrt[d.ad]=zDenSinifOrtNet(s,d.ad); });
+  return {id:s.id, ad:s.ad, ay:s.ay, yayin:s.yayin||'', ts:s.ts, dersler:s.dersler, sonuc:[r], ozet:{kisi:(s.sonuc||[]).length, ortNet:zDenSinifOrtNet(s), ortYuzde:zDenSinifOrtYuzde(s), dersOrt, sira:zDenSinifSira(s,r.ogrId)}}; }
+async function zDenOgrYaz(db, ogrId, f){ const id=zDenOgrAnah(ogrId); const l=await zTazeListe(db,id); if(!l) return false; return await okulYaz(db,id,{liste:f(l.filter(Boolean)).slice(-36)}); }
+async function zDenYayinYaz(db, s, eskiIdler){ let hata=0; const simdi={}; for(const r of (s.sonuc||[])){ simdi[r.ogrId]=1; const ok=await zDenOgrYaz(db,r.ogrId,l=>l.filter(x=>x.id!==s.id).concat([zDenOgrKayit(s,r)])); if(!ok) hata++; }
+  for(const id of (eskiIdler||[])){ if(!simdi[id]) await zDenOgrYaz(db,id,l=>l.filter(x=>x.id!==s.id)); } return hata; }
+async function zDenGeriCek(db, s){ for(const r of (s.sonuc||[])) await zDenOgrYaz(db,r.ogrId,l=>l.filter(x=>x.id!==s.id)); }
+
+/* Yapay zekâ yanıtını (nesne) güvenle çöz — kesik JSON'u son tam öğrenciye kadar kurtarır */
+function zDenJson(t){ let c=String(t||'').replace(/```json/gi,'').replace(/```/g,'').replace(/[“”]/g,'"').trim();
+  const dene=s=>{ try{ return JSON.parse(s); }catch(e){} try{ return JSON.parse(s.replace(/,\s*([\]}])/g,'$1')); }catch(e){} return null; };
+  let j=dene(c); if(Array.isArray(j)) return {ogrenciler:j}; if(j) return j; const o=c.match(/\{[\s\S]*\}/); if(o){ j=dene(o[0]); if(j) return j; }
+  const i=c.indexOf('"ogrenciler"'); if(i>=0){ const bas=c.indexOf('[',i); let son=c.lastIndexOf('}'); while(son>bas && bas>=0){ j=dene(c.slice(0,son+1)+']}'); if(j) return j; son=c.lastIndexOf('}',son-1); } }
+  const a=zJsonDizi(c); return a&&a.length?{ogrenciler:a}:null; }
+/* Ham yapay zekâ çıktısını ortak biçime çevir */
+function zDenDuzenle(j){ const out={sinav:{ad:'',yayin:'',tarih:''}, dersler:[], ogrenciler:[]}; if(!j) return out;
+  const sv=j.sinav||{}; out.sinav={ad:String(sv.ad||j.sinavAd||'').trim().slice(0,80), yayin:String(sv.yayin||sv.yayinevi||'').trim().slice(0,60), tarih:String(sv.tarih||'').trim().slice(0,20)};
+  const dm={}; (Array.isArray(j.dersler)?j.dersler:[]).forEach(d=>{ const ad=zDenDersAd(d&&(d.ad||d.ders)); if(ad) dm[ad]=Math.max(dm[ad]||0, Number(d.soru)||0); });
+  (Array.isArray(j.ogrenciler)?j.ogrenciler:[]).forEach(o=>{ if(!o) return; const ad=String(o.ad||o.adSoyad||o.isim||'').replace(/\s+/g,' ').trim(); if(!ad||ad.length<3) return;
+    const d={}; const dl=o.dersler||{}; const ekle=(k,v)=>{ const da=zDenDersAd(k); if(!da||v===null||v===undefined) return; if(typeof v!=='object') v={net:v}; const x={d:zDenSayi(v.d!==undefined?v.d:v.dogru), y:zDenSayi(v.y!==undefined?v.y:v.yanlis), b:zDenSayi(v.b!==undefined?v.b:v.bos), net:zDenSayi(v.net)}; if(x.net===null && x.d!==null) x.net=x.d; if(x.net===null) return; d[da]=x; if(dm[da]===undefined) dm[da]=0; const top=(x.d||0)+(x.y||0)+(x.b||0); if(top>dm[da]) dm[da]=top; };
+    if(Array.isArray(dl)) dl.forEach(v=>ekle(v&&(v.ad||v.ders),v)); else Object.keys(dl).forEach(k=>ekle(k,dl[k]));
+    let net=zDenSayi(o.toplamNet!==undefined?o.toplamNet:o.net); const dl2=Object.keys(d).map(k=>d[k].net).filter(v=>v!==null); const top=dl2.length?dl2.reduce((a,b)=>a+b,0):null; if(net===null || (net===0 && top)) net=top; if(!Object.keys(d).length) return;
+    const pu=zDenSayi(o.puan);
+    out.ogrenciler.push({pdfAd:ad.slice(0,80), sube:String(o.sube||'').trim().slice(0,12), no:String(o.no||'').trim().slice(0,12), d, net:zDenYuvarla(net), puan:pu?zDenYuvarla(pu):null, sira:{sinif:zDenSayi(o.sinifSira), okul:zDenSayi(o.okulSira), genel:zDenSayi(o.genelSira||o.ilSira)}, eksik:(Array.isArray(o.eksik)?o.eksik:[]).map(x=>String(x||'').trim().slice(0,70)).filter(Boolean).slice(0,6)}); });
+  out.dersler=Object.keys(dm).map(ad=>({ad, soru:dm[ad]||0})); return out; }
+/* PDF'teki adı sınıftaki öğrenciyle eşleştir ("YILMAZ ALİ" ↔ "Ali Yılmaz", "Ali Y." gibi) */
+/* Dönüş: {o, kesin} — birden fazla aday varsa eşleştirmez; yalnız ilk ada bakarak asla eşleştirmez */
+function zDenEslestir(pdfAd, ogrenciler){ const tk=s=>zNorm(s).replace(/[^a-z ]/g,' ').split(' ').filter(Boolean); const p=tk(pdfAd); if(p.length<2) return null; const ps=p.join(' ');
+  const tek=l=>l.length===1?l[0]:null;
+  let l=ogrenciler.filter(x=>tk(x.ad).join(' ')===ps); if(l.length) return l.length===1?{o:l[0],kesin:true}:null;
+  l=ogrenciler.filter(x=>{ const a=tk(x.ad); return a.length===p.length && a.every(t=>p.indexOf(t)>=0); }); if(l.length) return l.length===1?{o:l[0],kesin:true}:null;
+  /* kısaltma (“Ali Y.” ↔ “ALİ YILMAZ”, “YILMAZ A.” ↔ “Ali Yılmaz”): her sözcük ya aynı ya da baş harfle uyuşmalı, en az biri tam uyuşmalı */
+  const uy=(t,q)=>t===q || (t.length<=2 && q.indexOf(t)===0) || (q.length<=2 && t.indexOf(q)===0);
+  l=ogrenciler.filter(x=>{ const a=tk(x.ad); if(a.length<2 || Math.abs(a.length-p.length)>0) return false; const kul={}; return a.every(t=>{ const j=p.findIndex((q,k)=>!kul[k] && uy(t,q)); if(j<0) return false; kul[j]=1; return true; }) && a.some(t=>t.length>2 && p.indexOf(t)>=0); });
+  const o=tek(l); return o?{o, kesin:false}:null; }
+
+/* Barış Öğretmen sitesinden ders ve kademeye uygun çalışmalar */
+const ZDEN_SITE='https://baris-ogretmen.github.io/site-1/';
+const ZDEN_KAYNAK=[
+  {ad:'5N1K Dedektifleri: Akıllı Okuma', l:'5n1k-okuma.html', ders:['Türkçe'], min:1, max:8, n:'Okuduğunu anlama: metinden bilgi bulma'},
+  {ad:'Akıllı Okuma Asistanı', l:'akilli-okuma.html', ders:['Türkçe'], min:1, max:2, n:'Akıcı okuma çalışması'},
+  {ad:'Mega Dikte Seti', l:'mega-dikte-seti.html', ders:['Türkçe'], min:1, max:2, n:'Yazım ve dikte oyunları'},
+  {ad:'LGS Türkçe Pro · Dil Bilgisi', l:'lgs-dil-bilgisi.html', ders:['Türkçe'], min:7, max:8, n:'Konu anlatımı ve testler'},
+  {ad:'Matematik Pilotu', l:'matematik_pilotu.html', ders:['Matematik'], min:1, max:1, n:'Sayılar ve işlemler oyunu'},
+  {ad:'Süper Matematik · 4 Oyun', l:'super-matematik.html', ders:['Matematik'], min:1, max:4, n:'İşlem becerisi'},
+  {ad:'Matematik Uzay İstasyonu', l:'matematik-uzay-istasyonu.html', ders:['Matematik'], min:1, max:4, n:'Seviye seviye işlem pratiği'},
+  {ad:'Matematik Arenası', l:'baris_akademi_matematik_oyunu_v1.html', ders:['Matematik'], min:3, max:4, n:'3–4. sınıf konuları'},
+  {ad:'Galaktik Bölme Akademisi', l:'galaktik-bolme-5.html', ders:['Matematik'], min:5, max:5, n:'Bölme işlemi'},
+  {ad:'Güneş Sistemi Keşfi', l:'gunes-sistemi.html', ders:['Fen Bilimleri'], min:5, max:8, n:'Uzay ve gök cisimleri'},
+  {ad:'Coğrafya Yapbozu', l:'cografya_kesif.html', ders:['Sosyal Bilgiler','T.C. İnkılap Tarihi'], min:5, max:8, n:'Harita ve coğrafya'},
+  {ad:'Ortak Yazılı Hazırlık Merkezi', l:'ortak yazili hazirlik merkezi.html', ders:['*'], min:3, max:8, n:'Ders ders konu tekrarı ve sorular'},
+  {ad:'ZİRVE Ders Merkezi', l:'zirve ders merkezi.html', ders:['*'], min:1, max:8, n:'Derslerle etkinlikler'},
+  {ad:'Bilgi Gezegeni', l:'oyun-evreni.html', ders:['*'], min:1, max:8, n:'Sınıf düzeyinde bilgi oyunları'},
+  {ad:'Akıl Sarayı · Hafıza Yolu', l:'akil-sarayi.html', ders:['*'], min:3, max:8, n:'Ezber yerine hatırlama tekniği'},
+  {ad:'LGS 2026 Türkiye Geneli Deneme', l:'lgs-2026-genel-deneme.html', ders:['*'], min:7, max:8, n:'Gerçek sınav provası'},
+  {ad:'2026 LGS Genel Tarama Simülasyonu', l:'2026-lgs-simulasyon.html', ders:['*'], min:8, max:8, n:'Süreli tam deneme'},
+  {ad:'LGS Yıldız Avcısı', l:'lgs yildiz avcisi.html', ders:['*'], min:8, max:8, n:'LGS soru pratiği'},
+  {ad:'Zihin Hattı: Beynini Doğru Çalıştır', l:'zihin hatti.html', ders:['*'], min:7, max:8, n:'Çalışma ve sınav teknikleri'}
+];
+function zDenKaynaklar(sinif, dersler){ const s=zSinifSeviye(sinif)||0; const hedef=(dersler||[]); const uy=ZDEN_KAYNAK.filter(k=>s>=k.min&&s<=k.max);
+  const ozel=uy.filter(k=>k.ders.some(d=>hedef.indexOf(d)>=0)); const genel=uy.filter(k=>k.ders[0]==='*'); return ozel.slice(0,3).concat(genel.slice(0,Math.max(1,4-Math.min(3,ozel.length)))); }
+
+/* Kural tabanlı, kanıta dayalı öneriler (kendini sınama, aralıklı tekrar, hata defteri, süre yönetimi) */
+function zDenOneriler(s, r, onceki, rOnc, sinif){ const sv=zSinifSeviye(sinif)||0; const L=[]; if(!s||!r) return L;
+  const dl=(s.dersler||[]).map(d=>({ad:d.ad, soru:Number(d.soru)||0, v:(r.d||{})[d.ad]||null, p:zDenDersYuzde(s,r,d.ad), po:(onceki&&rOnc)?zDenDersYuzde(onceki,rOnc,d.ad):null})).filter(x=>x.v);
+  const zayif=dl.filter(x=>x.p!==null).sort((a,b)=>a.p-b.p).slice(0,2).filter(x=>x.p<75);
+  zayif.forEach(x=>L.push({ik:'🎯', t:x.ad+': her gün 15–20 dakika', a:(sv<=4?'Kısa bir konu tekrarı, ardından 5–10 soru. Önce kendisi hatırlamaya çalışsın, sonra kontrol edin.':'Önce eksik konuyu kısaca tekrar et, sonra kitaba bakmadan 10 soru çöz. Kendini sınamak, sadece okumaktan daha kalıcıdır.')}));
+  const dusen=dl.filter(x=>x.p!==null&&x.po!==null&&x.p<=x.po-10);
+  dusen.slice(0,1).forEach(x=>L.push({ik:'🔁', t:x.ad+' geçen aya göre geriledi', a:'Geçen ayın konularını aralıklı tekrar edin: 1 gün, 3 gün ve 1 hafta sonra kısa tekrar.'}));
+  if(sv>=5){ const ty=dl.reduce((t,x)=>t+(Number(x.v.y)||0),0), td=dl.reduce((t,x)=>t+(Number(x.v.d)||0),0), tb=dl.reduce((t,x)=>t+(Number(x.v.b)||0),0), tso=dl.reduce((t,x)=>t+x.soru,0);
+    const ceza=dl.some(x=>{ const n=zDenSayi(x.v.net), d=zDenSayi(x.v.d); return n!==null && d!==null && (Number(x.v.y)||0)>0 && n<d-0.01; });
+    if(ceza && ty>=3 && ty>=td*0.4) L.push({ik:'⚖️', t:'Yanlışlar neti aşağı çekiyor', a:'Bu denemede yanlışlar netten düşüyor. Emin olmadığın soruda önce yanlış şıkları ele; hiç fikrin yoksa boş bırakmak daha iyi olabilir.'});
+    if(tso && tb>=tso*0.25) L.push({ik:'⏱️', t:'Boş bırakılan soru çok', a:'Süreyi yönetmek için önce bildiğin soruları çöz, zor olana sonra dön. Evde haftada bir süre tutarak kısa deneme yap.'});
+    L.push({ik:'📒', t:'Hata defteri', a:'Yanlış yaptığın soruları deftere yaz, nedenini bir cümleyle not et; hafta sonu aynı soruları yeniden çöz.'});
+  } else {
+    L.push({ik:'📖', t:'Her gün birlikte okuma', a:'Günde 15 dakika birlikte kitap okuyun ve okuduğunu birkaç cümleyle anlatmasını isteyin; okuduğunu anlama bütün dersleri destekler.'});
+    L.push({ik:'🎲', t:'Oyunla tekrar', a:'Aşağıdaki çalışmalardan birini haftada 3 gün, 15 dakika oynayın. Kısa ve düzenli tekrar, uzun ve seyrek çalışmadan daha etkilidir.'});
+  }
+  if(!dl.some(x=>x.p!==null)) L.unshift({ik:'ℹ️', t:'Ders yüzdeleri hesaplanamadı', a:'Bu denemenin soru sayıları girilmediği için dersler karşılaştırılamadı. Netleri öğretmenle birlikte değerlendirin.'});
+  else if(!zayif.length && !dusen.length) L.unshift({ik:'🌟', t:'Dengeli bir sonuç', a:'Bütün derslerde iyi gidiyor. Düzenli tekrarı sürdürün; bir sonraki hedef olarak en düşük dersinde 1–2 net artış seçin.'});
+  return L.slice(0,5); }
+
+/* Basit, mobil uyumlu gelişim grafiği (öğrenci çizgisi + kesik sınıf ortalaması) */
+function zDenGrafik(noktalar){ const W=340,H=150,PL=26,PR=10,PT=12,PB=24; const n=noktalar.length; if(!n) return '';
+  const x=i=>PL+(n===1?(W-PL-PR)/2:(W-PL-PR)*i/(n-1)); const y=v=>PT+(H-PT-PB)*(1-v/100);
+  let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="100%" style="display:block;font-family:system-ui,sans-serif">';
+  [0,50,100].forEach(v=>{ s+='<line x1="'+PL+'" x2="'+(W-PR)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#e2e8f0"/><text x="'+(PL-4)+'" y="'+(y(v)+3)+'" font-size="9" text-anchor="end" fill="#94a3b8">'+v+'</text>'; });
+  noktalar.forEach((p,i)=>{ s+='<text x="'+x(i)+'" y="'+(H-7)+'" font-size="10" text-anchor="middle" fill="#64748b">'+String(p.et).replace(/[<&]/g,'')+'</text>'; });
+  const cz=(k,renk,kesik)=>{ const l=noktalar.map((p,i)=>({i,v:p[k]})).filter(p=>p.v!==null&&p.v!==undefined); if(!l.length) return; s+='<path d="'+l.map((p,j)=>(j?'L':'M')+x(p.i).toFixed(1)+' '+y(p.v).toFixed(1)).join(' ')+'" fill="none" stroke="'+renk+'" stroke-width="'+(kesik?1.6:3)+'" '+(kesik?'stroke-dasharray="5 4" opacity=".75"':'')+' stroke-linecap="round" stroke-linejoin="round"/>'; if(!kesik) l.forEach(p=>{ s+='<circle cx="'+x(p.i).toFixed(1)+'" cy="'+y(p.v).toFixed(1)+'" r="4" fill="#fff" stroke="'+renk+'" stroke-width="2.4"/><text x="'+x(p.i).toFixed(1)+'" y="'+(y(p.v)-8).toFixed(1)+'" font-size="10" font-weight="800" text-anchor="middle" fill="'+renk+'">%'+p.v+'</text>'; }); };
+  cz('sinif','#94a3b8',true); cz('ben','#4f46e5',false); return s+'</svg>'; }
+
+/* Yazdırılabilir karne */
+function zDenKarneYazdir(o, sinavlar){ const kisiS=s=>zDenKisi(s); const e=(s)=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const l=sinavlar.filter(s=>zDenSatir(s,o.id)); if(!l.length){ alert('Yazdırılacak sonuç yok.'); return; }
+  const son=l[l.length-1]; const r=zDenSatir(son,o.id); const onc=l.length>1?l[l.length-2]:null; const rO=onc?zDenSatir(onc,o.id):null;
+  const grafik=zDenGrafik(l.map(s=>({et:zDenAyKisa(s.ay), ben:zDenGenelYuzde(s,zDenSatir(s,o.id)), sinif:zDenSinifOrtYuzde(s)})));
+  const satir=(son.dersler||[]).map(d=>{ const v=(r.d||{})[d.ad]; if(!v) return ''; const p=zDenDersYuzde(son,r,d.ad); const po=rO?zDenDersYuzde(onc,rO,d.ad):null; return '<tr><td><b>'+e(d.ad)+'</b></td><td>'+(v.d??'–')+'</td><td>'+(v.y??'–')+'</td><td>'+(v.b??'–')+'</td><td><b>'+e(zDenNetYaz(v.net))+'</b>'+(d.soru?(' / '+d.soru):'')+'</td><td>'+(p===null?'–':'%'+p)+'</td><td>'+(p!==null&&po!==null?(p>po?'▲ '+(p-po):p<po?'▼ '+(po-p):'●'):'–')+'</td><td>'+e(zDenNetYaz(zDenSinifOrtNet(son,d.ad)))+'</td></tr>'; }).join('');
+  const oner=zDenOneriler(son,r,onc,rO,o.sinif).map(x=>'<li><b>'+e(x.ik+' '+x.t)+':</b> '+e(x.a)+'</li>').join('');
+  const gecmis=l.slice().reverse().map(s=>{ const x=zDenSatir(s,o.id); return '<tr><td>'+e(zDenAyAd(s.ay))+'</td><td>'+e(s.ad||'Deneme')+'</td><td><b>'+e(zDenNetYaz(x.net))+'</b></td><td>'+(x.puan!==null&&x.puan!==undefined?e(zDenNetYaz(x.puan)):'–')+'</td><td>%'+(zDenGenelYuzde(s,x)??'–')+'</td><td>'+(zDenSinifSira(s,o.id)||'–')+' / '+kisiS(s)+'</td></tr>'; }).join('');
+  const html='<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Deneme Karnesi</title><style>body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:22px;color:#0f172a}h1{font-size:22px;margin:0}small{color:#64748b}table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}th,td{border:1px solid #cbd5e1;padding:6px 7px;text-align:left}th{background:#eef2ff}h2{font-size:15px;margin:18px 0 4px;color:#3730a3}.ust{display:flex;justify-content:space-between;align-items:center}.ust img{width:54px;height:54px;object-fit:contain}.k{display:flex;gap:10px;margin-top:10px}.k div{flex:1;border:1.5px solid #c7d2fe;border-radius:12px;padding:8px;text-align:center}.k b{display:block;font-size:22px;color:#4338ca}li{margin:4px 0;font-size:13px}.btn{position:fixed;top:10px;right:10px;background:#4f46e5;color:#fff;border:0;border-radius:10px;padding:10px 14px;font-weight:800}@media print{.btn{display:none}body{margin:10mm}}</style></head><body><button class="btn" onclick="print()">🖨️ Yazdır / PDF</button>'
+   +'<div class="ust"><div><h1>📈 Deneme Karnesi</h1><small>'+e(o.ad)+' · '+e(zSinifEtiket(o))+' · '+e(zDenAyAd(son.ay))+' · '+e(son.ad||'')+'</small></div><img src="'+e(typeof DK_LOGO!=='undefined'?DK_LOGO:'')+'" alt=""></div>'
+   +'<div class="k"><div>Toplam net<b>'+e(zDenNetYaz(r.net))+'</b></div><div>Başarı<b>%'+(zDenGenelYuzde(son,r)??'–')+'</b></div>'+(r.puan!==null&&r.puan!==undefined?'<div>Puan<b>'+e(zDenNetYaz(r.puan))+'</b></div>':'')+'<div>Sınıf sırası<b>'+(zDenSinifSira(son,o.id)||'–')+'</b></div></div>'
+   +'<h2>Ders ders</h2><table><tr><th>Ders</th><th>D</th><th>Y</th><th>B</th><th>Net</th><th>Başarı</th><th>Geçen aya göre</th><th>Sınıf ort. net</th></tr>'+satir+'</table>'
+   +(l.length>1?'<h2>Aylık gelişim (başarı %; kesikli çizgi sınıf ortalaması)</h2>'+grafik:'')
+   +((r.eksik||[]).length?'<h2>Tekrar edilecek konular</h2><p style="font-size:13px">'+r.eksik.map(e).join(' · ')+'</p>':'')
+   +'<h2>Bu ay yapılacaklar</h2><ul>'+oner+'</ul>'
+   +'<h2>Tüm denemeler</h2><table><tr><th>Ay</th><th>Sınav</th><th>Net</th><th>Puan</th><th>Başarı</th><th>Sınıf sırası</th></tr>'+gecmis+'</table>'
+   +'<p style="font-size:11px;color:#94a3b8;margin-top:14px">Değişim Koleji · '+e(new Date().toLocaleDateString('tr-TR'))+' · Deneme sonuçları tek başına bir öğrenciyi tanımlamaz; gelişimi birkaç ay birlikte izleyin.</p></body></html>';
+  try{ const w=window.open('','_blank'); if(w){ w.document.open(); w.document.write(html); w.document.close(); return; } }catch(err){}
+  alert('Yeni pencere açılamadı. Tarayıcının açılır pencere iznini açıp tekrar deneyin.'); }
+
+/* ============ ÖĞRENCİ & VELİ: Deneme Karnem ============ */
+/* ogretmenModu: öğretmen sınıf belgesindeki listeyi (taslaklar dahil) verir; veli/öğrenci yalnız kendi belgesini okur */
+const ZDenemeKarnem = ({ db, ben, veliModu, ogretmenModu, liste }) => {
+  const doc=useOkulDoc(db, ben&&!ogretmenModu?zDenOgrAnah(ben.id):'k12_deneme_ogr_yok');
+  const [secId,setSecId]=useState(''); const [ai,setAi]=useState({k:'',t:''}); const [aiYuk,setAiYuk]=useState(''); const [tamam,setTamam]=useState({});
+  if(!ben) return null;
+  if(!ogretmenModu && doc===null) return <p className="text-center text-slate-400 text-sm py-4">⏳ Yükleniyor…</p>;
+  const tum=zDenSirala(ogretmenModu?(liste||[]):((doc&&doc.liste)||[])).filter(s=>zDenSatir(s,ben.id));
+  if(!tum.length) return <div className="bg-white border-2 border-dashed border-indigo-200 rounded-2xl p-5 text-center"><p className="text-3xl">📈</p><p className="font-black text-indigo-700 mt-1">Henüz deneme sonucu yok</p><p className="text-[12px] text-slate-500 mt-1">{veliModu?'Öğretmenimiz deneme sonuçlarını yükleyince '+String(ben.ad).split(' ')[0]+' için karne burada görünecek.':'Deneme sonuçların yüklenince burada göreceksin.'}</p></div>;
+  const s=tum.find(x=>x.id===secId)||tum[tum.length-1]; const i=tum.indexOf(s); const onc=i>0?tum[i-1]:null;
+  const r=zDenSatir(s,ben.id), rO=onc?zDenSatir(onc,ben.id):null;
+  const yz=zDenGenelYuzde(s,r), yzO=onc?zDenGenelYuzde(onc,rO):null; const sOrt=zDenSinifOrtYuzde(s);
+  const ayniOlcek=onc && zDenToplamSoru(onc,rO)===zDenToplamSoru(s,r) && zDenToplamSoru(s,r)>0;
+  const netF=(rO&&r.net!==null&&rO.net!==null&&(ayniOlcek||!zDenToplamSoru(s,r)))?zDenYuvarla(r.net-rO.net):null; const yzF=(!netF&&netF!==0&&yz!==null&&yzO!==null)?(yz-yzO):null;
+  const sira=zDenSinifSira(s,ben.id), kisi=zDenKisi(s);
+  const ayEt=x=>zDenAyAd(x.ay)+(tum.filter(y=>y.ay===x.ay).length>1?(' · '+(x.ad||'Deneme')):'');
+  const dl=(s.dersler||[]).map((d,j)=>({...d, j, v:(r.d||{})[d.ad], p:zDenDersYuzde(s,r,d.ad), po:rO?zDenDersYuzde(onc,rO,d.ad):null, ort:zDenSinifOrtNet(s,d.ad)})).filter(x=>x.v);
+  const pl=dl.filter(x=>x.p!==null); const guclu=pl.slice().sort((a,b)=>b.p-a.p).slice(0,2).filter(x=>x.p>=50);
+  const odak=pl.slice().sort((a,b)=>a.p-b.p).slice(0,2).filter(x=>x.p<75 && guclu.indexOf(x)<0);
+  const artan=pl.filter(x=>x.po!==null&&x.p>x.po).sort((a,b)=>(b.p-b.po)-(a.p-a.po))[0];
+  const oner=zDenOneriler(s,r,onc,rO,ben.sinif);
+  const kaynak=zDenKaynaklar(ben.sinif, odak.map(x=>x.ad).concat(pl.slice().sort((a,b)=>a.p-b.p).map(x=>x.ad)));
+  const ad1=String(ben.ad||'').split(' ')[0]; const tkey='z_den_tamam_'+s.id+'_'+ben.id;
+  let tm=tamam[tkey]; if(tm===undefined){ try{ tm=JSON.parse(localStorage.getItem(tkey)||'{}'); }catch(e){ tm={}; } }
+  const tikla=(k)=>{ const y={...tm}; y[k]=!y[k]; try{ localStorage.setItem(tkey,JSON.stringify(y)); }catch(e){} setTamam({...tamam,[tkey]:y}); };
+  const akey='z_den_ai_'+s.id+'_'+ben.id; let aiMetin=ai.k===akey?ai.t:''; if(!aiMetin){ try{ aiMetin=localStorage.getItem(akey)||''; }catch(e){} }
+  const yolHaritasi=async()=>{ const k=akey; setAiYuk(k); try{
+      const ozet=tum.map(x=>{ const rr=zDenSatir(x,ben.id); return zDenAyAd(x.ay)+': toplam net '+zDenNetYaz(rr.net)+' (%'+(zDenGenelYuzde(x,rr)??'-')+'); '+(x.dersler||[]).filter(d=>rr.d&&rr.d[d.ad]).map(d=>d.ad+' '+zDenNetYaz(rr.d[d.ad].net)+(d.soru?('/'+d.soru):'')).join(', '); }).join('\n');
+      const p='Bir okulda '+(ben.sinif||'')+' öğrencisi '+ad1+' için aylık deneme sınavı sonuçları:\n'+ozet+'\nEksik konular (son sınav): '+((r.eksik||[]).join('; ')||'belirtilmemiş')+'\nKullanılabilecek çalışmalar: '+kaynak.map(k=>k.ad).join(', ')+'.\n\n'
+        +(veliModu?'Veliye yönelik':'Öğrenciye (sen diliyle) yönelik')+' 4 haftalık kısa bir yol haritası yaz. Biçim: "1. Hafta: …" diye 4 satır, her satır en fazla 2 cümle; en sonda 1 cümle cesaret verici kapanış. Kurallar: Türkçe, sıcak ve sade; yalnız bu verilere dayan; abartılı vaat, kesin puan/net sözü verme; "öğrenme stili" ifadesi kullanma; kendini sınama, aralıklı tekrar, hata defteri gibi kanıtlı teknikleri öner; günlük süreyi sınıf düzeyine uygun tut (ilkokulda 15–20 dk, ortaokulda 30–45 dk).';
+      const c=String(await geminiMetin(cozKey(),cozModel(),p)||'').trim(); if(c){ setAi({k,t:c}); try{ localStorage.setItem(k,c); }catch(e){} } else setAi({k,t:'Yapay zekâ şu an yanıt vermedi, birazdan tekrar deneyin.'});
+    }catch(e){ setAi({k,t:'Yapay zekâ şu an yanıt vermedi, birazdan tekrar deneyin.'}); } setAiYuk(''); };
+  const ok=(a,b)=>{ if(a===null||b===null||a===undefined||b===undefined) return null; const f=a-b; return f>0?<span className="text-emerald-600 font-black text-[11px]">▲%{f}</span>:(f<0?<span className="text-rose-600 font-black text-[11px]">▼%{-f}</span>:<span className="text-slate-400 font-black text-[11px]">●</span>); };
+  return (<div className="space-y-3">
+    {tum.length>1 && <div className="flex gap-1.5 overflow-auto pb-1">{tum.map(x=>(<button key={x.id} onClick={()=>setSecId(x.id)} className={'shrink-0 px-3 py-1.5 rounded-full text-[12px] font-black '+(x.id===s.id?'bg-indigo-600 text-white':'bg-white border border-slate-200 text-slate-600')}>{ayEt(x)}</button>))}</div>}
+    <div className="rounded-3xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white p-4 shadow-md">
+      <p className="text-[11.5px] font-black opacity-80">{zDenAyAd(s.ay)} · {s.ad||'Deneme'}{s.yayin?(' · '+s.yayin):''}</p>
+      <div className="flex items-end gap-3 mt-1"><div><p className="text-[40px] font-black leading-none tabular-nums">{zDenNetYaz(r.net)}</p><p className="text-[11px] font-black opacity-80">TOPLAM NET{zDenToplamSoru(s,r)?(' / '+zDenToplamSoru(s,r)):''}</p></div>
+        <div className="ml-auto text-right space-y-0.5">{yzF!==null && <p className={'text-[13px] font-black rounded-full px-2.5 py-0.5 inline-block '+(yzF>0?'bg-emerald-400/30':yzF<0?'bg-rose-400/30':'bg-white/20')}>{yzF>0?'▲ %'+yzF:yzF<0?'▼ %'+(-yzF):'● aynı'}</p>}{netF!==null && <p className={'text-[13px] font-black rounded-full px-2.5 py-0.5 inline-block '+(netF>0?'bg-emerald-400/30':netF<0?'bg-rose-400/30':'bg-white/20')}>{netF>0?'▲ +':netF<0?'▼ ':'● '}{zDenNetYaz(netF)} net</p>}
+          {r.puan!==null&&r.puan!==undefined && <p className="text-[12px] font-black opacity-90">Puan {zDenNetYaz(r.puan)}</p>}
+          {sira && <p className="text-[12px] font-black opacity-90">Sınıfta {sira}. / {kisi}</p>}</div></div>
+      {yz===null && <p className="text-[10.5px] font-bold opacity-80 mt-1">Soru sayıları girilmediği için başarı yüzdesi hesaplanamadı.</p>}
+      {yz!==null && <div className="mt-2"><div className="h-2.5 rounded-full bg-white/25 overflow-hidden relative"><div className="h-full bg-white rounded-full" style={{width:yz+'%'}}></div>{sOrt!==null && <div className="absolute top-0 bottom-0 w-0.5 bg-amber-300" style={{left:sOrt+'%'}}></div>}</div><p className="text-[10.5px] font-bold opacity-85 mt-1">Başarı %{yz}{sOrt!==null?(' · sınıf ortalaması %'+sOrt+' (sarı çizgi)'):''}</p></div>}
+    </div>
+    {tum.length>1 && <div className="rounded-2xl bg-white border border-slate-200 p-3"><p className="text-[12.5px] font-black text-slate-700 mb-1">📈 Aylık gelişim <span className="text-[10.5px] text-slate-400 font-bold">(kesikli çizgi: sınıf ortalaması)</span></p><div dangerouslySetInnerHTML={{__html:zDenGrafik(tum.map(x=>({et:zDenAyKisa(x.ay), ben:zDenGenelYuzde(x,zDenSatir(x,ben.id)), sinif:zDenSinifOrtYuzde(x)})))}}></div>
+      {yzO!==null&&yz!==null && <p className="text-[12px] font-bold text-slate-600 mt-1">{yz>yzO?'🚀 Önceki denemeye göre %'+(yz-yzO)+' ilerleme. ':yz<yzO?'📉 Önceki denemeye göre %'+(yzO-yz)+' geriledi; aşağıdaki öneriler bu yüzden önemli. ':'➖ Önceki denemeyle aynı seviyede. '}{artan?('En çok gelişen ders: '+artan.ad+'.'):''}</p>}</div>}
+    <div className="rounded-2xl bg-white border border-slate-200 p-3 space-y-2">
+      <p className="text-[12.5px] font-black text-slate-700">📚 Ders ders</p>
+      {dl.map(x=>(<div key={x.ad}><div className="flex items-center gap-2 text-[12.5px]"><b className="flex-1 truncate" style={{color:zDenRenk(x.ad,x.j)}}>{x.ad}</b><span className="font-black tabular-nums">{zDenNetYaz(x.v.net)}{x.soru?<span className="text-slate-400 font-bold">/{x.soru}</span>:null}</span>{ok(x.p,x.po)}</div>
+        <div className="h-2 rounded-full bg-slate-100 overflow-hidden relative mt-0.5"><div className="h-full rounded-full" style={{width:(x.p||0)+'%', background:zDenRenk(x.ad,x.j)}}></div>{x.soru&&x.ort!==null?<div className="absolute top-0 bottom-0 w-0.5 bg-slate-700/60" style={{left:Math.max(0,Math.min(100,Math.round(x.ort/x.soru*100)))+'%'}}></div>:null}</div>
+        <p className="text-[10px] text-slate-400 font-bold">D {x.v.d??'–'} · Y {x.v.y??'–'} · B {x.v.b??'–'}{x.ort!==null?(' · sınıf ort. '+zDenNetYaz(x.ort)):''}</p></div>))}
+    </div>
+    <div className="grid grid-cols-2 gap-2">
+      <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-3"><p className="text-[12px] font-black text-emerald-800">💪 Güçlü yanlar</p>{guclu.length?guclu.map(x=>(<p key={x.ad} className="text-[12px] text-emerald-900 font-bold mt-1">{x.ad} · %{x.p}</p>)):<p className="text-[11.5px] text-emerald-800 mt-1">Düzenli çalıştıkça burada görünecek.</p>}{artan && guclu.indexOf(artan)<0 ? <p className="text-[11.5px] text-emerald-800 mt-1">🚀 {artan.ad} yükselişte</p>:null}</div>
+      <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3"><p className="text-[12px] font-black text-amber-800">🎯 Bu ay odak</p>{odak.length?odak.map(x=>(<p key={x.ad} className="text-[12px] text-amber-900 font-bold mt-1">{x.ad} · %{x.p}</p>)):<p className="text-[11.5px] text-amber-800 mt-1">Belirgin zayıf ders yok 👏</p>}</div>
+    </div>
+    {(r.eksik||[]).length>0 && <div className="rounded-2xl bg-white border border-slate-200 p-3"><p className="text-[12.5px] font-black text-slate-700 mb-1.5">🧩 Tekrar edilecek konular</p><div className="flex flex-wrap gap-1.5">{r.eksik.map((k,j)=>(<span key={j} className="px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-800 text-[11.5px] font-bold">{k}</span>))}</div></div>}
+    <div className="rounded-2xl bg-white border border-slate-200 p-3"><p className="text-[12.5px] font-black text-slate-700 mb-1">✅ Bu ay yapılacaklar</p>
+      {oner.map((x,j)=>(<button key={j} onClick={()=>tikla(j)} className="w-full text-left flex gap-2 py-1.5 border-t border-slate-100 first:border-0"><span className={'w-5 h-5 shrink-0 rounded-md border-2 flex items-center justify-center text-[11px] font-black '+(tm[j]?'bg-emerald-500 border-emerald-500 text-white':'border-slate-300')}>{tm[j]?'✓':''}</span><span className={'text-[12.5px] '+(tm[j]?'text-slate-400 line-through':'text-slate-700')}><b>{x.ik} {x.t}</b> — {x.a}</span></button>))}</div>
+    {kaynak.length>0 && <div className="rounded-2xl bg-white border border-slate-200 p-3"><p className="text-[12.5px] font-black text-slate-700 mb-1.5">🎮 {veliModu?'Evde birlikte çalışabileceğiniz':'Sana uygun'} çalışmalar</p><div className="space-y-1.5">{kaynak.map(k=>(<a key={k.l} href={ZDEN_SITE+encodeURI(k.l)} target="_blank" rel="noopener" className="flex items-center gap-2 rounded-xl bg-indigo-50 border border-indigo-100 px-3 py-2"><span className="flex-1 min-w-0"><b className="text-[12.5px] text-indigo-900 block truncate">{k.ad}</b><span className="text-[11px] text-indigo-700/80">{k.n}</span></span><span className="text-indigo-500 font-black">›</span></a>))}</div></div>}
+    <div className="rounded-2xl bg-gradient-to-br from-violet-50 to-indigo-50 border border-violet-200 p-3"><p className="text-[12.5px] font-black text-violet-900">🗺️ 4 haftalık yol haritası</p>
+      {aiMetin ? <p className="text-[12.5px] text-slate-700 whitespace-pre-line mt-1.5 leading-relaxed">{aiMetin}</p> : <p className="text-[11.5px] text-violet-800/80 mt-1">Sonuçlara göre {veliModu?ad1+' için':'sana özel'} hafta hafta kısa bir plan hazırlanır.</p>}
+      <button disabled={!!aiYuk} onClick={yolHaritasi} className="mt-2 w-full py-2 rounded-xl bg-violet-600 text-white font-black text-[12.5px] disabled:opacity-60">{aiYuk===akey?'⏳ Hazırlanıyor…':aiMetin?'🔄 Yeniden hazırla':'✨ Yol haritamı hazırla'}</button></div>
+    <button onClick={()=>zDenKarneYazdir(ben,tum)} className="w-full py-2.5 rounded-xl bg-white border border-indigo-200 text-indigo-700 font-black text-[12.5px]">🖨️ Deneme karnesini yazdır / PDF</button>
+    <p className="text-[10.5px] text-slate-400 text-center">Tek bir deneme bir öğrenciyi tanımlamaz; gelişimi birkaç ay birlikte izleyin.</p>
+  </div>);
+};
+
+/* ============ ÖĞRETMEN: Deneme Sonuçları ============ */
+const ZDenemeMerkezi = ({ db, ogrenciler, user }) => {
+  const ogr=(ogrenciler||[]).filter(o=>o&&!zOnurDemo(o.ad));
+  const siniflar=[]; ogr.forEach(o=>{ const s=zSinifEtiket(o); if(s && siniflar.indexOf(s)<0) siniflar.push(s); }); siniflar.sort((a,b)=>a.localeCompare(b,'tr',{numeric:true}));
+  const [sinif,setSinif]=useState(()=>{ try{ return localStorage.getItem('z_den_sinif')||''; }catch(e){ return ''; } });
+  const aktif=siniflar.indexOf(sinif)>=0?sinif:(siniflar[0]||'');
+  const doc=useOkulDoc(db, zDenAnah(aktif)); const sinavlar=zDenSirala((doc&&doc.liste)||[]);
+  const sOgr=ogr.filter(o=>zSinifEtiket(o)===aktif).sort((a,b)=>String(a.ad).localeCompare(String(b.ad),'tr'));
+  const [ay,setAy]=useState(zDenBuAy()); const [sAd,setSAd]=useState(''); const [yayinevi,setYayinevi]=useState('');
+  const [okuyor,setOkuyor]=useState(false); const [bilgi,setBilgi]=useState(''); const [taslak,setTaslak]=useState(null); const [yuk,setYuk]=useState(false);
+  const [yapAcik,setYapAcik]=useState(false); const [yapis,setYapis]=useState(''); const [acik,setAcik]=useState(''); const [ogrAc,setOgrAc]=useState('');
+  const ogretmen=(user&&user.name)||'';
+  /* Okunan veriyi eşleştirme ekranına koy */
+  const subeHarf=(x)=>{ const m=zNorm(x).match(/([a-z])\s*$/); return m?m[1]:''; }; const sinifSube=subeHarf((sOgr[0]&&sOgr[0].sube)||'');
+  const taslakKur=(v)=>{ const kul={}; const satirlar=v.ogrenciler.map(r=>{ const baskaSube=r.sube && sinifSube && subeHarf(r.sube) && subeHarf(r.sube)!==sinifSube; const e=baskaSube?null:zDenEslestir(r.pdfAd,sOgr); const id=e&&!kul[e.o.id]?e.o.id:''; if(id) kul[id]=1; return {...r, ogrId:id, kontrol:!!(id&&e&&!e.kesin)}; });
+    setTaslak({dersler:v.dersler, satirlar}); if(v.sinav.ad && !sAd) setSAd(v.sinav.ad); if(v.sinav.yayin && !yayinevi) setYayinevi(v.sinav.yayin);
+    const n=satirlar.filter(x=>x.ogrId).length, k=satirlar.filter(x=>x.kontrol).length; setBilgi('✅ '+satirlar.length+' öğrenci okundu, '+n+' tanesi sınıf listesiyle eşleşti.'+(k?(' '+k+' eşleşme kısaltmayla yapıldı (sarı) — lütfen kontrol edin.'):'')+(satirlar.length-n?(' '+(satirlar.length-n)+' satır başka sınıftan ya da eşleşmedi: gerekirse elle seçin, değilse “alma” bırakın.'):'')); };
+  const dosyaOku=async(e)=>{ const fl=Array.from(e.target.files||[]); e.target.value=''; if(!fl.length) return; if(!aktif){ alert('Önce sınıf seçin.'); return; }
+    if(fl.some(f=>f.size>10*1024*1024)){ alert('Dosya 10 MB\'tan büyük. Sayfaları ayrı ayrı PDF ya da fotoğraf olarak yükleyin.'); return; }
+    if(fl.length>8) alert('Bir seferde en fazla 8 dosya okunur; ilk 8 dosya okunacak, kalanını sonra ekleyin.');
+    setOkuyor(true); setBilgi('📄 Sonuçlar okunuyor… (PDF büyükse 30–60 sn sürebilir)'); const birlesik={sinav:{ad:'',yayin:'',tarih:''}, dersler:[], ogrenciler:[]}; let hata=0;
+    for(const f of fl.slice(0,8)){ try{ const g=await zGorselHazirla(f);
+        const p='Bu dosya bir okulda yapılan DENEME SINAVI sonuç belgesidir (sınıf sonuç listesi ya da öğrenci karneleri olabilir). Belgedeki HER öğrencinin sonucunu çıkar. Yalnız geçerli JSON döndür:\n{"sinav":{"ad":"","yayin":"","tarih":""},"dersler":[{"ad":"Türkçe","soru":null}],"ogrenciler":[{"ad":"Ad Soyad","no":null,"sube":null,"dersler":{"Türkçe":{"d":null,"y":null,"b":null,"net":null}},"toplamNet":null,"puan":null,"sinifSira":null,"okulSira":null,"genelSira":null,"eksik":[]}]}\nKurallar: Yalnız belgede yazanı yaz, tahmin uydurma; belgede olmayan alanı null yaz. Ders adlarını belgede yazdığı gibi yaz. "sube" öğrencinin sınıf/şubesidir (ör. "8-A"), "no" okul numarasıdır; belgede yoksa null. Yalnız doğru sayısı varsa onu "d" ve "net" alanına yaz. "soru" o dersteki soru sayısıdır (yazmıyorsa null). "eksik": belgede öğrencinin yanlış/boş yaptığı ya da "eksik" diye belirtilen konu/kazanımlardan en fazla 6 tane (yoksa boş dizi). Öğrenci adlarını belgede yazıldığı gibi, Türkçe karakterleriyle yaz. Ortalama/toplam satırlarını öğrenci sayma.';
+        const t=await geminiGorsel(p,g.base64,g.mime,true); const v=zDenDuzenle(zDenJson(t)); if(!v.ogrenciler.length){ hata++; continue; }
+        if(!birlesik.sinav.ad) birlesik.sinav=v.sinav; v.dersler.forEach(d=>{ const x=birlesik.dersler.find(y=>y.ad===d.ad); if(x) x.soru=Math.max(x.soru,d.soru); else birlesik.dersler.push({...d}); });
+        const anah=r=>zNorm(r.pdfAd)+'|'+zNorm(r.sube)+'|'+zNorm(r.no); v.ogrenciler.forEach(r=>{ const k=anah(r); const j=birlesik.ogrenciler.findIndex(y=>anah(y)===k); if(j>=0) birlesik.ogrenciler[j]=r; else birlesik.ogrenciler.push(r); });
+      }catch(err){ hata++; } }
+    setOkuyor(false); if(!birlesik.ogrenciler.length){ setBilgi('⚠️ Belgeden sonuç okunamadı. Daha net bir PDF/fotoğraf deneyin ya da “Excel\'den yapıştır”ı kullanın.'); return; } taslakKur(birlesik); };
+  /* Excel/tablo yapıştırma: 1. satır başlık (Ad Soyad, Türkçe, Matematik, …, Puan) — hücreler net */
+  const yapisOku=()=>{ const sat=String(yapis).split(/\r?\n/).map(x=>x.trim()).filter(Boolean); if(sat.length<2){ alert('İlk satıra başlıkları (Ad Soyad, Türkçe, Matematik … Puan), altına öğrencileri yapıştırın.'); return; }
+    const bol=x=>x.split(/\t|;/).map(y=>y.trim()); const bas=bol(sat[0]); const v={sinav:{ad:'',yayin:'',tarih:''}, dersler:[], ogrenciler:[]};
+    let adK=bas.findIndex(h=>/^(ad|adi|ad soyad|adi soyadi|isim|ogrenci|ogrenci adi)/.test(zNorm(h))); if(adK<0) adK=0;
+    const tip=bas.map((h,j)=>{ if(j===adK) return 'ad'; const n=zNorm(h); if(!n || /^(no|numara|okul no|sira|s\.?no|sinif|sube|cinsiyet)/.test(n)) return ''; if(/puan/.test(n)) return 'puan'; if(/toplam|net/.test(n)&&!/^(turk|mat|fen|sos|ing|din|hayat|ink)/.test(n)) return 'net'; return 'ders:'+zDenDersAd(h); });
+    tip.forEach(t=>{ if(t.indexOf('ders:')===0) v.dersler.push({ad:t.slice(5), soru:0}); });
+    sat.slice(1).forEach(x=>{ const p=bol(x); if(!p[adK]) return; const r={ad:p[adK], dersler:{}}; tip.forEach((t,j)=>{ if(t==='puan') r.puan=p[j]; else if(t==='net') r.toplamNet=p[j]; else if(t.indexOf('ders:')===0) r.dersler[t.slice(5)]={net:p[j]}; }); v.ogrenciler.push(r); });
+    const d=zDenDuzenle({dersler:v.dersler, ogrenciler:v.ogrenciler}); if(!d.ogrenciler.length){ alert('Satırlar okunamadı.'); return; } setYapAcik(false); setYapis(''); taslakKur(d); };
+  const kaydet=async(yayinla)=>{ if(!taslak||yuk) return; if(!/^\d{4}-\d{2}$/.test(ay)){ alert('Ay seçin.'); return; }
+    const sat=taslak.satirlar.filter(x=>x.ogrId); if(!sat.length){ alert('Hiç öğrenci eşleşmedi.'); return; }
+    const ids={}; for(const x of sat){ if(ids[x.ogrId]){ alert('Bir öğrenci iki satıra eşleşmiş: '+(sOgr.find(o=>o.id===x.ogrId)||{}).ad+'. Lütfen düzeltin.'); return; } ids[x.ogrId]=1; }
+    const dersler=taslak.dersler.filter(d=>d.ad).map(d=>({ad:d.ad, soru:Math.max(0,Math.round(Number(d.soru)||0))}));
+    const sorusuz=dersler.filter(d=>!d.soru); if(sorusuz.length && !window.confirm('Soru sayısı girilmeyen ders: '+sorusuz.map(d=>d.ad).join(', ')+'.\nSoru sayısı olmadan bu derslerin başarı yüzdesi ve önerileri hesaplanamaz. Yine de kaydedilsin mi?')) return;
+    setYuk(true); try{
+      const taze=await zTazeListe(db, zDenAnah(aktif)); if(!taze) return; const ad=String(sAd||'').trim()||(zDenAyAd(ay)+' Denemesi');
+      const ayni=taze.find(x=>x&&x.ay===ay&&zNorm(x.ad)===zNorm(ad)); if(ayni && !window.confirm('“'+zDenAyAd(ay)+' · '+ad+'” zaten kayıtlı. Yeni sonuçlarla değiştirilsin mi?')) return;
+      if(ayni && ayni.yayinda && !yayinla && !window.confirm('Bu sınav şu an velilere yayında. Taslak olarak kaydederseniz velilerden gizlenir. Devam edilsin mi?')) return;
+      const kayit={id:ayni?ayni.id:yeniId(), ad:ad.slice(0,80), ay, yayin:String(yayinevi||'').trim().slice(0,60), sinif:aktif, dersler,
+        sonuc:sat.map(x=>{ const o=sOgr.find(y=>y.id===x.ogrId)||{}; return {ogrId:x.ogrId, ad:o.ad||'', pdfAd:x.pdfAd, d:x.d, net:x.net, puan:x.puan, sira:x.sira||{}, eksik:x.eksik||[]}; }),
+        yayinda:!!yayinla, duyuruTs:ayni?(ayni.duyuruTs||0):0, yildiz:ayni?!!ayni.yildiz:false, yildizVerilen:ayni?(ayni.yildizVerilen||[]):[], ekleyen:ogretmen, ts:ayni?(ayni.ts||Date.now()):Date.now(), guncel:Date.now()};
+      if(yayinla && !kayit.duyuruTs) kayit.duyuruTs=Date.now();
+      const ok=await okulYaz(db, zDenAnah(aktif), {liste:taze.filter(x=>x&&x.id!==kayit.id).concat([kayit]).slice(-30)}); if(!ok) return;
+      if(yayinla){ const h=await zDenYayinYaz(db, kayit, ayni?(ayni.sonuc||[]).map(x=>x.ogrId):[]); if(h) alert(h+' öğrencinin karnesine yazılamadı (bağlantı). “Velilere yayınla” ile yeniden deneyin.'); if(!(ayni&&ayni.duyuruTs)) await duyur(kayit); }
+      else if(ayni && ayni.yayinda) await zDenGeriCek(db, ayni);
+      setTaslak(null); setSAd(''); setYayinevi(''); setBilgi(''); setAcik(kayit.id); toast(yayinla?'📈 Sonuçlar kaydedildi ve velilere yayınlandı':'💾 Taslak kaydedildi (veliler henüz görmüyor)','green');
+    } finally { setYuk(false); } };
+  /* Yayınlanınca sınıf panosuna duyuru → velilere/öğrencilere bildirim gider (öğrenci puanı panoya yazılmaz) */
+  const duyur=async(k)=>{ const o=sOgr[0]; if(!o) return; try{ const pano=await zTazeListe(db,'k12_pano'); if(!pano) return;
+      await okulYaz(db,'k12_pano',{liste:[{id:yeniId(), sinif:o.sinif, sube:o.sube||'', metin:'📈 '+zDenAyAd(k.ay)+' deneme sonuçları yayında!\nÇocuğunuzun netleri, geçen aya göre gelişimi ve bu ay için çalışma önerileri uygulamada: Çocuğum › Deneme Karnesi.', ogretmen:ogretmen||'Öğretmen', ts:Date.now(), kaynak:'deneme', bitis:Date.now()+5*86400000}].concat(pano)}); }catch(e){} };
+  const sinavDegis=async(id,f)=>{ if(yuk) return; setYuk(true); try{ const taze=await zTazeListe(db, zDenAnah(aktif)); if(!taze) return; const x=taze.find(y=>y&&y.id===id); if(!x) return; const yeni=f(x); if(yeni===null) return; await okulYaz(db, zDenAnah(aktif), {liste:yeni==='sil'?taze.filter(y=>y&&y.id!==id):taze.map(y=>y&&y.id===id?yeni:y)}); return yeni; } finally { setYuk(false); } };
+  const yayinDegis=async(s)=>{ const ilk=!s.duyuruTs; const y=await sinavDegis(s.id,x=>({...x, yayinda:!x.yayinda, duyuruTs:x.duyuruTs||(!x.yayinda?Date.now():0)})); if(!y || y==='sil') return;
+    setYuk(true); try{ if(y.yayinda){ const h=await zDenYayinYaz(db,y,[]); if(h) alert(h+' öğrencinin karnesine yazılamadı. Tekrar deneyin.'); if(ilk) await duyur(y); toast('📣 Velilere yayınlandı','green'); } else { await zDenGeriCek(db,y); toast('🔒 Velilerden gizlendi','green'); } } finally { setYuk(false); } };
+  const sil=async(s)=>{ if(!window.confirm('“'+zDenAyAd(s.ay)+' · '+(s.ad||'Deneme')+'” sonuçları silinsin mi? Bu geri alınamaz.')) return; const x=await sinavDegis(s.id,()=> 'sil'); if(x==='sil' && s.yayinda){ setYuk(true); try{ await zDenGeriCek(db,s); } finally { setYuk(false); } } setAcik(''); };
+  const yildizVer=async(s)=>{ if(s.yildiz) return; if(!s.yayinda){ alert('Önce sonuçları velilere yayınlayın, sonra yıldız verin.'); return; } const l=(s.sonuc||[]).filter(r=>zDenSayi(r.net)!==null).slice().sort((a,b)=>b.net-a.net); if(!l.length) return;
+    /* eşit netler aynı dereceyi alır */ const dereceler=[]; let son=null, der=0; l.forEach((r,j)=>{ if(r.net!==son){ der=j+1; son=r.net; } if(der<=3) dereceler.push({r, der}); });
+    if(!window.confirm('Sınıfta ilk 3 (+30 / +20 / +15 yıldız):\n'+dereceler.map(x=>x.der+'. '+x.r.ad+' ('+zDenNetYaz(x.r.net)+' net)').join('\n')+'\nVerilsin mi?')) return;
+    if(yuk) return; setYuk(true); try{
+      const taze=await zTazeListe(db, zDenAnah(aktif)); if(!taze) return; const t=taze.find(y=>y&&y.id===s.id); if(!t||t.yildiz){ toast('Yıldızlar bu sınav için zaten verilmiş.','amber'); return; }
+      const ol=await zTazeListe(db,'k12_ogrenciler'); if(!ol) return; const ver={}; dereceler.forEach(x=>{ ver[x.r.ogrId]=x.der; });
+      const ok=await okulYaz(db,'k12_ogrenciler',{liste:ol.map(o=>o&&ver[o.id]?zYildizEkle(o,[30,20,15][ver[o.id]-1],'🥇 '+zDenAyAd(s.ay)+' denemesinde sınıf '+ver[o.id]+'.si',ogretmen,'deneme'):o)}); if(!ok) return;
+      await okulYaz(db, zDenAnah(aktif), {liste:taze.map(y=>y&&y.id===s.id?{...y, yildiz:true, yildizVerilen:Object.keys(ver)}:y)});
+      toast('⭐ Yıldızlar verildi','green'); } finally { setYuk(false); } };
+  const sinifYazdir=(s)=>{ const e=(x)=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); const i=sinavlar.indexOf(s); const onc=i>0?sinavlar[i-1]:null;
+    const l=(s.sonuc||[]).slice().sort((a,b)=>(b.net||0)-(a.net||0));
+    const html='<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sınıf Deneme Raporu</title><style>body{font-family:system-ui,sans-serif;margin:20px;color:#0f172a}h1{font-size:19px;margin:0}small{color:#64748b}table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}th,td{border:1px solid #cbd5e1;padding:5px 6px;text-align:left}th{background:#eef2ff}.btn{position:fixed;top:10px;right:10px;background:#4f46e5;color:#fff;border:0;border-radius:10px;padding:10px 14px;font-weight:800}@media print{.btn{display:none}}</style></head><body><button class="btn" onclick="print()">🖨️ Yazdır / PDF</button>'
+      +'<h1>📈 '+e(aktif)+' · '+e(zDenAyAd(s.ay))+' · '+e(s.ad||'')+'</h1><small>'+e(s.yayin||'')+' · katılım '+l.length+' / '+sOgr.length+' · sınıf ortalaması '+e(zDenNetYaz(zDenSinifOrtNet(s)))+' net (%'+(zDenSinifOrtYuzde(s)??'–')+') · Değişim Koleji</small>'
+      +'<table><tr><th>#</th><th>Öğrenci</th>'+(s.dersler||[]).map(d=>'<th>'+e(d.ad)+'</th>').join('')+'<th>Toplam net</th><th>Puan</th><th>Geçen aya göre</th></tr>'
+      +l.map((r,j)=>{ const rO=onc?zDenSatir(onc,r.ogrId):null; const f=rO&&rO.net!==null&&r.net!==null?zDenYuvarla(r.net-rO.net):null; return '<tr><td>'+(zDenSinifSira(s,r.ogrId)||'–')+'</td><td>'+e(r.ad)+'</td>'+(s.dersler||[]).map(d=>'<td>'+e(zDenNetYaz(r.d&&r.d[d.ad]&&r.d[d.ad].net))+'</td>').join('')+'<td><b>'+e(zDenNetYaz(r.net))+'</b></td><td>'+e(zDenNetYaz(r.puan))+'</td><td>'+(f===null?'–':(f>0?'▲ +':f<0?'▼ ':'● ')+e(zDenNetYaz(f)))+'</td></tr>'; }).join('')
+      +'<tr><td></td><td><b>Ortalama</b></td>'+(s.dersler||[]).map(d=>'<td><b>'+e(zDenNetYaz(zDenSinifOrtNet(s,d.ad)))+'</b></td>').join('')+'<td><b>'+e(zDenNetYaz(zDenSinifOrtNet(s)))+'</b></td><td></td><td></td></tr></table></body></html>';
+    try{ const w=window.open('','_blank'); if(w){ w.document.open(); w.document.write(html); w.document.close(); return; } }catch(err){} alert('Yeni pencere açılamadı. Açılır pencere iznini açıp tekrar deneyin.'); };
+  const acikS=sinavlar.find(x=>x.id===acik);
+  const trend=sinavlar.map(x=>({et:zDenAyKisa(x.ay), ben:zDenSinifOrtYuzde(x), sinif:null}));
+  const ogrO=ogrAc?sOgr.find(o=>o.id===ogrAc):null;
+  return (<div className="space-y-3">
+    <div className="rounded-3xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 text-white p-4 shadow-md">
+      <p className="text-[20px] font-black">📈 Deneme Sonuçları</p>
+      <p className="text-[12px] text-white/90">PDF'i yükleyin → her öğrencinin sonucu kendi karnesine düşer · veliler gelişimi ve önerileri görür</p>
+      <select value={aktif} onChange={e=>{ setSinif(e.target.value); setTaslak(null); setAcik(''); setOgrAc(''); setBilgi(''); try{ localStorage.setItem('z_den_sinif',e.target.value); }catch(_){} }} className="mt-2 w-full px-3 py-2 rounded-xl text-slate-800 text-sm font-black">{siniflar.map(s=>(<option key={s} value={s}>{s}</option>))}</select>
+    </div>
+
+    {!taslak && <div className="rounded-2xl bg-white border border-slate-200 p-3 space-y-2">
+      <p className="text-[13.5px] font-black text-slate-800">➕ Yeni deneme sonucu yükle</p>
+      <div className="flex gap-2 items-center"><label className="text-[12px] font-black text-slate-600 shrink-0">Ay</label><input type="month" value={ay} onChange={e=>setAy(e.target.value)} className="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold" /></div>
+      <label className={'block text-center py-3.5 rounded-xl font-black text-[14px] cursor-pointer '+(okuyor?'bg-slate-200 text-slate-500':'bg-indigo-600 text-white')}>{okuyor?'⏳ Sonuçlar okunuyor…':'📄 Sonuç PDF\'i / fotoğrafı seç'}<input type="file" accept="application/pdf,image/*" multiple className="hidden" disabled={okuyor} onChange={dosyaOku} /></label>
+      <p className="text-[11px] text-slate-500">Yayınevinin verdiği sınıf listesi ya da öğrenci karneleri olabilir; birden fazla dosya seçebilirsiniz. Yapay zekâ okur, siz kontrol edip kaydedersiniz. Geçmiş aylar için ayı değiştirip yükleyin.</p>
+      <button onClick={()=>setYapAcik(!yapAcik)} className="text-[12px] font-black text-slate-500">📋 Excel'den yapıştırarak gir {yapAcik?'▴':'▾'}</button>
+      {yapAcik && <div className="space-y-1.5"><textarea value={yapis} onChange={e=>setYapis(e.target.value)} rows="5" placeholder={'Ad Soyad\tTürkçe\tMatematik\tFen Bilimleri\tPuan\nAli Yılmaz\t15,33\t12\t14,67\t385'} className="w-full px-3 py-2 rounded-xl border border-slate-200 text-[12px] font-mono" /><button onClick={yapisOku} className="w-full py-2 rounded-xl bg-slate-800 text-white font-black text-[12.5px]">Tabloyu oku</button></div>}
+      {bilgi && <p className="text-[12px] font-bold text-indigo-700 bg-indigo-50 rounded-xl px-3 py-2">{bilgi}</p>}
+    </div>}
+
+    {taslak && <div className="rounded-2xl bg-white border-2 border-indigo-300 p-3 space-y-2">
+      <p className="text-[13.5px] font-black text-indigo-900">🔎 Kontrol et ve kaydet · {aktif}</p>
+      {bilgi && <p className="text-[12px] font-bold text-indigo-700 bg-indigo-50 rounded-xl px-3 py-2">{bilgi}</p>}
+      <div className="grid grid-cols-2 gap-2"><input type="month" value={ay} onChange={e=>setAy(e.target.value)} className="px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold" /><input value={sAd} onChange={e=>setSAd(e.target.value)} placeholder="Sınav adı (ör. 3. Deneme)" className="px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+      <input value={yayinevi} onChange={e=>setYayinevi(e.target.value)} placeholder="Yayınevi (isteğe bağlı)" className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+      <div><p className="text-[11.5px] font-black text-slate-600 mb-1">Dersler ve soru sayıları</p><div className="flex flex-wrap gap-1.5">{taslak.dersler.map((d,j)=>(<span key={j} className="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-xl px-2 py-1"><b className="text-[11.5px]" style={{color:zDenRenk(d.ad,j)}}>{d.ad}</b><input value={d.soru||''} onChange={e=>setTaslak({...taslak, dersler:taslak.dersler.map((x,k)=>k===j?{...x, soru:e.target.value.replace(/[^0-9]/g,'')}:x)})} inputMode="numeric" placeholder="soru" className="w-11 px-1 py-0.5 rounded border border-slate-200 text-[11.5px] font-black text-center" /></span>))}</div></div>
+      <div className="rounded-xl border border-slate-200 divide-y divide-slate-100 max-h-[380px] overflow-auto">
+        {taslak.satirlar.map((x,j)=>(<div key={j} className={'flex items-center gap-2 px-2 py-1.5 '+(x.ogrId&&!x.kontrol?'':'bg-amber-50')}>
+          <span className="flex-1 min-w-0"><b className="text-[12px] block truncate">{x.pdfAd}</b><span className="text-[10.5px] text-slate-500">{x.sube?(x.sube+' · '):''}{zDenNetYaz(x.net)} net{x.puan!==null&&x.puan!==undefined?(' · '+zDenNetYaz(x.puan)+' puan'):''}</span></span>
+          <select value={x.ogrId} onChange={e=>setTaslak({...taslak, satirlar:taslak.satirlar.map((y,k)=>k===j?{...y, ogrId:e.target.value, kontrol:false}:y)})} className={'w-[46%] px-1.5 py-1 rounded-lg border text-[11.5px] font-bold '+(x.ogrId&&!x.kontrol?'border-emerald-300 text-emerald-800':'border-amber-300 text-amber-800')}><option value="">— alma —</option>{sOgr.map(o=>(<option key={o.id} value={o.id}>{o.ad}</option>))}</select></div>))}
+      </div>
+      {(()=>{ const kullanilan={}; taslak.satirlar.forEach(x=>{ if(x.ogrId) kullanilan[x.ogrId]=1; }); const yok=sOgr.filter(o=>!kullanilan[o.id]); return yok.length?<p className="text-[11px] text-slate-500">Sonucu olmayan ({yok.length}): {yok.map(o=>o.ad).join(', ')}</p>:null; })()}
+      <div className="grid grid-cols-2 gap-2"><button disabled={yuk} onClick={()=>kaydet(true)} className="py-2.5 rounded-xl bg-indigo-600 text-white font-black text-[13px] disabled:opacity-60">📣 Kaydet ve yayınla</button><button disabled={yuk} onClick={()=>kaydet(false)} className="py-2.5 rounded-xl bg-slate-100 text-slate-700 font-black text-[13px] disabled:opacity-60">💾 Taslak kaydet</button></div>
+      <button onClick={()=>{ setTaslak(null); setBilgi(''); }} className="w-full text-[12px] font-black text-slate-400 py-1">Vazgeç</button>
+    </div>}
+
+    {sinavlar.length>1 && <div className="rounded-2xl bg-white border border-slate-200 p-3"><p className="text-[12.5px] font-black text-slate-700">📈 {aktif} · aylık sınıf ortalaması (başarı %)</p><div dangerouslySetInnerHTML={{__html:zDenGrafik(trend)}}></div></div>}
+
+    <div className="space-y-2">{sinavlar.length===0 && <p className="text-center text-slate-400 text-sm py-4">{aktif} için henüz deneme sonucu yok.</p>}
+      {sinavlar.slice().reverse().map(s=>{ const ac=acik===s.id; const i=sinavlar.indexOf(s); const onc=i>0?sinavlar[i-1]:null; const so=zDenSinifOrtYuzde(s), soO=onc?zDenSinifOrtYuzde(onc):null;
+        const l=(s.sonuc||[]).slice().sort((a,b)=>(b.net||0)-(a.net||0));
+        const gelisen=onc?(s.sonuc||[]).map(r=>{ const rO=zDenSatir(onc,r.ogrId); return rO&&r.net!==null&&rO.net!==null?{r, f:zDenYuvarla(r.net-rO.net)}:null; }).filter(x=>x&&x.f>0).sort((a,b)=>b.f-a.f).slice(0,3):[];
+        return (<div key={s.id} className="rounded-2xl bg-white border border-slate-200 overflow-hidden">
+          <button onClick={()=>setAcik(ac?'':s.id)} className="w-full text-left flex items-center gap-2 px-3 py-2.5"><span className="flex-1 min-w-0"><b className="text-[13.5px] block truncate">{zDenAyAd(s.ay)} · {s.ad||'Deneme'}</b><span className="text-[11px] text-slate-500">{(s.sonuc||[]).length}/{sOgr.length} öğrenci · ort. {zDenNetYaz(zDenSinifOrtNet(s))} net{so!==null?(' · %'+so):''}{so!==null&&soO!==null?(so>soO?' ▲':so<soO?' ▼':''):''}</span></span>
+            <span className={'px-2 py-1 rounded-lg text-[10.5px] font-black '+(s.yayinda?'bg-emerald-100 text-emerald-800':'bg-slate-100 text-slate-500')}>{s.yayinda?'Yayında':'Taslak'}</span><span className="text-slate-400">{ac?'▴':'▾'}</span></button>
+          {ac && <div className="px-3 pb-3 space-y-2">
+            <div className="flex flex-wrap gap-1.5">{(s.dersler||[]).map((d,j)=>{ const o=zDenSinifOrtNet(s,d.ad); return (<span key={d.ad} className="px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[11px] font-black"><span style={{color:zDenRenk(d.ad,j)}}>{d.ad}</span> {zDenNetYaz(o)}{d.soru?('/'+d.soru):''}</span>); })}</div>
+            {gelisen.length>0 && <p className="text-[11.5px] font-bold text-emerald-800 bg-emerald-50 rounded-xl px-3 py-1.5">🚀 En çok gelişen: {gelisen.map(x=>String(x.r.ad).split(' ')[0]+' (+'+zDenNetYaz(x.f)+')').join(', ')}</p>}
+            <div className="rounded-xl border border-slate-200 divide-y divide-slate-100">{l.map((r,j)=>{ const rO=onc?zDenSatir(onc,r.ogrId):null; const f=rO&&rO.net!==null&&r.net!==null?zDenYuvarla(r.net-rO.net):null; return (<button key={r.ogrId} onClick={()=>setOgrAc(r.ogrId)} className="w-full text-left flex items-center gap-2 px-2.5 py-1.5"><span className="w-6 text-center text-[11px] font-black text-slate-400">{zDenSinifSira(s,r.ogrId)||'–'}</span><span className="flex-1 min-w-0 text-[12.5px] font-black truncate">{r.ad}</span>{f!==null && <span className={'text-[10.5px] font-black '+(f>0?'text-emerald-600':f<0?'text-rose-600':'text-slate-400')}>{f>0?'▲':f<0?'▼':'●'}{zDenNetYaz(Math.abs(f))}</span>}<b className="text-[13px] tabular-nums text-indigo-700">{zDenNetYaz(r.net)}</b></button>); })}</div>
+            <div className="grid grid-cols-2 gap-2">
+              <button disabled={yuk} onClick={()=>yayinDegis(s)} className={'py-2 rounded-xl font-black text-[12px] '+(s.yayinda?'bg-slate-100 text-slate-700':'bg-indigo-600 text-white')}>{s.yayinda?'🔒 Velilerden gizle':'📣 Velilere yayınla'}</button>
+              <button onClick={()=>sinifYazdir(s)} className="py-2 rounded-xl bg-slate-800 text-white font-black text-[12px]">🖨️ Sınıf raporu</button>
+              <button disabled={yuk||s.yildiz||!s.yayinda} onClick={()=>yildizVer(s)} className="py-2 rounded-xl bg-amber-100 text-amber-900 font-black text-[12px] disabled:opacity-50">{s.yildiz?'⭐ Yıldızlar verildi':'🥇 İlk 3\'e yıldız'}</button>
+              <button disabled={yuk} onClick={()=>sil(s)} className="py-2 rounded-xl bg-rose-50 text-rose-600 font-black text-[12px]">🗑️ Sil</button>
+            </div>
+          </div>}
+        </div>); })}
+    </div>
+    {ogrO && <div className="fixed inset-0 bg-slate-900/50 flex items-end sm:items-center justify-center" style={{zIndex:9400}} onClick={e=>{ if(e.target===e.currentTarget) setOgrAc(''); }}>
+      <div className="w-full max-w-xl bg-slate-50 rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-auto p-4" style={{paddingBottom:'calc(16px + env(safe-area-inset-bottom))'}}>
+        <div className="flex items-center gap-2 mb-2"><p className="flex-1 text-[17px] font-black text-slate-800">📈 {ogrO.ad}</p><button aria-label="Karneyi kapat" onClick={()=>setOgrAc('')} className="w-9 h-9 rounded-full bg-white border border-slate-200 font-black">✕</button></div>
+        <ZDenemeKarnem db={db} ben={ogrO} ogretmenModu={true} liste={sinavlar} />
+      </div></div>}
+  </div>);
+};
+
+/* ============ YÖNETİM: sınıfların son deneme özeti ============ */
+const ZDenemeSinifSatir = ({ db, etiket, n }) => { const doc=useOkulDoc(db, zDenAnah(etiket)); const l=zDenSirala((doc&&doc.liste)||[]); const son=l[l.length-1], onc=l[l.length-2];
+  if(!son) return (<div className="flex items-center gap-2 px-3 py-2 text-[12.5px]"><b className="flex-1">{etiket}</b><span className="text-slate-400 text-[11.5px]">sonuç yok</span></div>);
+  const y=zDenSinifOrtYuzde(son), yO=onc?zDenSinifOrtYuzde(onc):null;
+  return (<div className="flex items-center gap-2 px-3 py-2 text-[12.5px]"><span className="flex-1 min-w-0"><b className="block">{etiket}</b><span className="text-[11px] text-slate-500">{zDenAyAd(son.ay)} · {(son.sonuc||[]).length}/{n} öğrenci · {son.yayinda?'yayında':'taslak'}</span></span><span className="text-right"><b className="text-indigo-700">{zDenNetYaz(zDenSinifOrtNet(son))} net</b><span className="block text-[11px] font-black">{y!==null?('%'+y):''} {y!==null&&yO!==null?(y>yO?<span className="text-emerald-600">▲{y-yO}</span>:y<yO?<span className="text-rose-600">▼{yO-y}</span>:<span className="text-slate-400">●</span>):null}</span></span></div>); };
+const ZDenemeYonetim = ({ db, ogrenciler }) => { const ogr=(ogrenciler||[]).filter(o=>o&&!zOnurDemo(o.ad)); const say={}; ogr.forEach(o=>{ const s=zSinifEtiket(o); if(s) say[s]=(say[s]||0)+1; });
+  const l=Object.keys(say).filter(s=>zSinifSeviye(s)!==0).sort((a,b)=>a.localeCompare(b,'tr',{numeric:true}));
+  return (<div className="rounded-2xl bg-white border border-slate-200 divide-y divide-slate-100">{l.map(s=>(<ZDenemeSinifSatir key={s} db={db} etiket={s} n={say[s]} />))}{!l.length && <p className="text-center text-slate-400 text-sm py-4">Sınıf yok.</p>}</div>); };
+
 const ZBildirimKutusu = ({ rol, onKapat, ilk }) => {
   const l=useZKutu(); const [ac,setAc]=useState(ilk||null); const [filtre,setFiltre]=useState('hepsi');
   useEffect(()=>{ try{ const m=(location.hash||'').match(/#zb=([^&]+)/); if(m){ setAc(decodeURIComponent(m[1])); history.replaceState(null,'',location.pathname+location.search); } }catch(e){} },[]);
@@ -14148,6 +14524,7 @@ const renderSharedUI = () => (
                                         <ZSekme ad="duyuru"><p className="text-[12px] font-black uppercase tracking-widest text-amber-600 px-1">📢 Duyuru & Haber</p></ZSekme>
                                         <div className="space-y-4">
                                             <ZYKart ad="duyuru" baslik="📊 Ödev raporu · müdür yardımcısına gönder" alt="Kim kaç ödev verdi, kim vermedi, sınıflara göre teslim oranı · ekranda gör, yazdır/PDF al, bir öğretmenin ekranına bildirimle gönder"><ZBolumKalkani ad="odevrapor" sessiz={true}><ZOdevRaporu db={db} /></ZBolumKalkani></ZYKart>
+                                            <ZYKart ad="duyuru" baslik="📈 Deneme sonuçları · sınıflar" alt="Her sınıfın son deneme ortalaması ve geçen aya göre değişim (ayrıntı: öğretmen paneli › Deneme Sonuçları)"><ZBolumKalkani ad="denemeyonetim" sessiz={true}><ZDenemeYonetim db={db} ogrenciler={kayitliOgrenciler} /></ZBolumKalkani></ZYKart>
                                             <ZYKart ad="duyuru" baslik="💡 Günün bilgisi · 🤖 Yapay zekâda bugün" alt="Herkesin karşılama kartında, günün sözünün altında · her gün farklı · önemli bir gelişmeyi buradan kendin yayınla"><ZGunBilgiYonet db={db} /></ZYKart>
                                             <ZYKart ad="duyuru" baslik="🍽️ Aylık yemek listesi" alt="Öğretmen, öğrenci ve velide “Bugünün menüsü” · Kasım listesi yüklü · yeni ayı buradan girin"><ZYemekYonetim db={db} /></ZYKart>
                                             <ZYKart ad="duyuru" baslik="📝 Yazılı sınav notları" alt="Hangi sınıfın notu yayında, ne zamana kadar · tek dokunuşla kaldır"><ZBolumKalkani ad="yazyon" sessiz={true}><ZYaziliYonetim db={db} /></ZBolumKalkani></ZYKart>
