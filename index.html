@@ -2704,6 +2704,7 @@ const OgretmenMerkezi = ({ db, user, apiKey, modelName }) => {
     { k:'katilim', ad:'Katılım Takibi', ikon:'fa-user-check', grup:'sinif' },
     { k:'dna',     ad:'Öğrenme DNA', ikon:'fa-dna', grup:'deger' },
     { k:'rozet',   ad:'Rozet & Sıralama', ikon:'fa-trophy', grup:'deger' },
+    { k:'donemrapor', ad:'📘 Dönem Sonu Raporu', ikon:'fa-book-open-reader', grup:'deger' },
     { k:'karnegorus', ad:'📝 Karne Görüşü (Değişim Karnesi)', ikon:'fa-pen-to-square', grup:'deger' },
     { k:'yazili', ad:'📝 Yazılı Sınav Sonuçları', ikon:'fa-file-pen', grup:'deger' },
     { k:'degerlendirme', ad:'36 Haftalık Değerlendirme', ikon:'fa-chart-column', grup:'deger' },
@@ -2853,6 +2854,7 @@ const OgretmenMerkezi = ({ db, user, apiKey, modelName }) => {
         {!yukleniyor && sekme==='kitapkose' && <ZKitapKosesi db={db} rol="ogretmen" user={user} />}
         {!yukleniyor && sekme==='haftarapor' && <ZHaftaRaporOgretmen db={db} user={user} ogrenciler={ogrenciler} />}
         {!yukleniyor && sekme==='yazili' && <ZBolumKalkani ad="yazili"><ZYaziliGiris db={db} user={user} ogrenciler={ogrenciler} /></ZBolumKalkani>}
+        {!yukleniyor && sekme==='donemrapor' && <ZBolumKalkani ad="Dönem Sonu Raporu"><ZDonemRaporMerkezi db={db} user={user} ogrenciler={ogrenciler} odevler={odevler} teslimler={teslimler} /></ZBolumKalkani>}
         {!yukleniyor && sekme==='karnegorus' && <ZKarneGorus db={db} user={user} ogrenciler={ogrenciler} odevler={odevler} teslimler={teslimler} />}
         {!yukleniyor && sekme==='kapi' && <ZKapi db={db} user={user} ogrenciler={ogrenciler} />}
         {!yukleniyor && sekme==='anket'   && <VeliAnketi db={db} duzenlenebilir={true} user={user} />}
@@ -3686,6 +3688,7 @@ const OgrenciMerkezi = ({ db, user }) => {
       <ZSekme ad="ben"><Katla id="ob-takvim" baslik="Okul Takvimi" ikon="🗓️" renk="from-sky-500 to-blue-600"><OkulTakvimi db={db} duzenlenebilir={false} /></Katla></ZSekme>
 
       <ZSekme ad="ben">{ben && <ZBolumKalkani ad="yazilikart" sessiz={true}><ZYaziliKart db={db} ogr={ben} /></ZBolumKalkani>}</ZSekme>
+      <ZSekme ad="ben">{ben && <Katla id="ob-drapor" baslik="Dönem Sonu Raporlarım" ikon="📘" renk="from-indigo-600 to-pink-600" alt="Öğretmenlerimin bu dönem için hazırladığı gelişim raporları"><ZBolumKalkani ad="donemrapor" sessiz={true}><ZDonemRaporVeli db={db} ben={ben} /></ZBolumKalkani></Katla>}</ZSekme>
       <ZSekme ad="ben">{ben && <Katla id="ob-deneme" baslik="Deneme Karnem" ikon="📈" renk="from-indigo-600 to-violet-600" alt="Aylık deneme sonuçların, gelişimin ve sana özel öneriler"><ZBolumKalkani ad="denemekarne" sessiz={true}><ZDenemeKarnem db={db} ben={ben} /></ZBolumKalkani></Katla>}</ZSekme>
       <ZSekme ad="ben">{ben && <Katla id="ob-deger" baslik="Haftalık Değerlendirmem" ikon="📊" renk="from-indigo-500 to-fuchsia-600" alt="Deneme sonuçların ve gelişim grafiğin"><DegerlendirmeRapor db={db} ogrenci={ben} ogrenciler={ogrenciler} veliModu={true} /></Katla>}</ZSekme>
       <ZSekme ad="ben">{ben && <Katla id="ob-gelisim" baslik="Gelişim Karnem" ikon="📈" renk="from-violet-500 to-purple-600"><GelisimKarnesi db={db} ogrenci={ben} saltOkunur={true} /></Katla>}</ZSekme>
@@ -3905,6 +3908,7 @@ const VeliMerkezi = ({ db, user }) => {
           </ZSekme>
           <ZSekme ad="cocuk"><ZBolumKalkani ad="yazilikart" sessiz={true}><ZYaziliKart db={db} ogr={cocuk} /></ZBolumKalkani></ZSekme>
           <ZSekme ad="cocuk">
+          <Katla id="vb-drapor" baslik="Dönem Sonu Raporları" ikon="📘" renk="from-indigo-600 to-pink-600" alt="Öğretmenlerimizin hazırladığı gelişim raporları · PDF · öğretmene yaz"><ZBolumKalkani ad="donemrapor" sessiz={true}><ZDonemRaporVeli key={cocuk.id} db={db} ben={cocuk} veliModu={true} /></ZBolumKalkani></Katla>
           <Katla id="vb-deneme" baslik="Deneme Karnesi" ikon="📈" renk="from-indigo-600 to-violet-600" alt="Aylık deneme sonuçları, ay ay gelişim, öneriler ve çalışma planı"><ZBolumKalkani ad="denemekarne" sessiz={true}><ZDenemeKarnem db={db} ben={cocuk} veliModu={true} /></ZBolumKalkani></Katla>
           <Katla id="vb-deger" baslik="Haftalık Değerlendirme" ikon="📊" renk="from-indigo-500 to-fuchsia-600" alt="Deneme sonuçları, davranış ve gelişim grafiği"><DegerlendirmeRapor db={db} ogrenci={cocuk} ogrenciler={ogrenciler} veliModu={true} /></Katla>
           </ZSekme>
@@ -9685,7 +9689,7 @@ const ZYaziliYonetim = ({ db }) => {
     <p className="text-[10.5px] text-slate-400 mt-2">Notu girilmiş ders yoksa liste boş görünür.</p></div>);
 };
 
-const LOCAL_SURUM = 93;
+const LOCAL_SURUM = 94;
 /* v55: yeni sürüm dosyada görülünce kendiliğinden güncelle (yazı yazılmıyorsa; döngü korumalı) */
 function zOtoGuncelle(no){ try{ const k='zoto_'+no; if(sessionStorage.getItem(k)) return; const yap=()=>{ try{ const a=document.activeElement; if(a&&(/INPUT|TEXTAREA|SELECT/.test(a.tagName)||a.isContentEditable)) return false; if(window.ZKAYIT_SURUYOR) return false; sessionStorage.setItem(k,'1'); try{ toast('🔄 Yeni sürüm yükleniyor…','green'); }catch(e){} setTimeout(()=>{ try{ location.replace(location.pathname+'?v='+Date.now()+location.hash); }catch(e){ location.reload(); } },1200); return true; }catch(e){ return false; } };
   /* Çalışırken asla yenileme: yalnızca açılışın ilk 20 sn'sinde ya da uygulama arka plandan geri açılınca */
@@ -12301,6 +12305,308 @@ const ZDenemeSinifSatir = ({ db, etiket, n }) => { const doc=useOkulDoc(db, zDen
 const ZDenemeYonetim = ({ db, ogrenciler }) => { const ogr=(ogrenciler||[]).filter(o=>o&&!zOnurDemo(o.ad)); const say={}; ogr.forEach(o=>{ const s=zSinifEtiket(o); if(s) say[s]=(say[s]||0)+1; });
   const l=Object.keys(say).filter(s=>zSinifSeviye(s)!==0).sort((a,b)=>a.localeCompare(b,'tr',{numeric:true}));
   return (<div className="rounded-2xl bg-white border border-slate-200 divide-y divide-slate-100">{l.map(s=>(<ZDenemeSinifSatir key={s} db={db} etiket={s} n={say[s]} />))}{!l.length && <p className="text-center text-slate-400 text-sm py-4">Sınıf yok.</p>}</div>); };
+
+/* ============================================================================
+   v94 · 📘 DÖNEM SONU GELİŞİM RAPORU (her öğretmen kendi dersi için · veliye renkli PDF)
+   Öğretmen: ders + sınıf seç → öğrenciye dokun → beceri gelişimi (4 basamak), görüş, güçlü yanlar, hedefler,
+             evde destek, "dönemin eseri" fotoğrafı → önizle · PDF paylaş · veliye yayınla
+             Sistemdeki veriler (devam, ödev, yıldız, kitap, deneme, haftalık değerlendirme) rapora kendiliğinden girer.
+   Veli/öğrenci: Çocuğum › Dönem Sonu Raporları — raporu aç, PDF indir/paylaş, öğretmene yaz, teşekkür et,
+                 "Rapor asistanına sor" (rapora dayalı yapay zekâ sohbeti)
+   Veri: taslaklar k12_drapor_<dönem>_<sınıf> {'r__<ogrId>__<öğrt>__<ders>':rapor, 'k__<öğrt>__<ders>':{konular},
+         'y__<ogrId>__<öğrt>__<ders>':veli yanıtı, 'o__…':veli okudu}
+         yayınlanan: k12_drapor_ogr_<öğrenci> {'r__<öğrt>__<ders>':rapor, 'f__<öğrt>__<ders>':{foto}, 'y__…':yanıt}
+         → veli cihazına yalnız kendi çocuğunun yayınlanmış raporları iner.
+   ============================================================================ */
+const ZDR_SEVIYE=[{n:1,ad:'Başlangıç',ik:'🌱',renk:'#f59e0b'},{n:2,ad:'Gelişiyor',ik:'🌿',renk:'#84cc16'},{n:3,ad:'Yeterli',ik:'🌳',renk:'#10b981'},{n:4,ad:'Çok iyi',ik:'⭐',renk:'#6366f1'}];
+const ZDR_BECERI={
+  'Robotik ve Kodlama':['Algoritmik düşünme (adım adım plan)','Kodlama kavramları (döngü, koşul)','Hata bulma ve düzeltme','Yaratıcı tasarım ve proje','Takım çalışması ve paylaşım'],
+  'Satranç':['Kurallar ve taşların hareketi','Dikkat ve odaklanma','Plan yapma ve öngörü','Sabırlı ve sakin karar','Sportmenlik (kazanma-kaybetme)'],
+  'Akıl ve Zekâ Oyunları':['Mantık yürütme','Görsel-uzamsal düşünme','Strateji kurma','Dikkat ve hafıza','Zorlukta pes etmeme'],
+  'Yapay Zekâ':['Yapay zekâ kavramlarını anlama','Güvenli ve sorumlu kullanım','Doğru soru sorma','Bilgiyi sorgulama ve doğrulama','Üretme ve proje'],
+  'Eğitim Koçluğu':['Hedef belirleme','Planlı çalışma','Zaman yönetimi','Deneme analizi','Motivasyon ve öz düzenleme'],
+  'Sınıf Öğretmeni (genel)':['Derse katılım ve ilgi','Sorumluluk ve ödev düzeni','Okuma ve anlama','Arkadaşlık ve iletişim','Kurallara uyum ve öz denetim'],
+  '*':['Derse katılım ve ilgi','Konuları kavrama','Ödev ve sorumluluk','Soru sorma ve merak','İşbirliği ve iletişim']};
+/* Barış Öğretmen'in yıllık planından 1. dönem konuları (ders-planim) — öğretmen sınıfa göre düzenleyebilir */
+const ZDR_KONU={
+  'Robotik ve Kodlama':['Algoritma: adım adım yönerge','Blok kodlamaya giriş','Olaylar ve hareket','Döngüler: tekrar eden işler','Koşullar: eğer … ise','İlk oyun / animasyon projesi','Robotik nedir? Sensör–motor–kontrol','İlk robotum: yönerge ver, hareket etsin','Döngü ve sensörle robotik'],
+  'Satranç':['Tahta ve taşlar','Taşların hareketi ve değeri','Şah çekme ve savunma','Rok, piyon terfisi ve özel kurallar','Temel mat kalıpları'],
+  'Yapay Zekâ':['Yapay zekâ nedir? Günlük hayatta YZ','İnsan mı makine mi? Örüntü tanıma','Makine örneklerden öğrenir','Kendi modelini eğit','Sesle ve görüntüyle etkileşim'],
+  'Akıl ve Zekâ Oyunları':['Örüntü, eşleştirme, dikkat','Hafıza oyunları','Mantık bulmacaları','Strateji oyunları','Görsel-uzamsal beceriler']};
+const ZDR_DERS_IK={'Robotik ve Kodlama':'🤖','Satranç':'♟️','Akıl ve Zekâ Oyunları':'🧩','Yapay Zekâ':'🧠','Eğitim Koçluğu':'🧭','Sınıf Öğretmeni (genel)':'🏫','Türkçe':'📖','Matematik':'➗','Fen Bilimleri':'🔬','Sosyal Bilgiler':'🌍','Hayat Bilgisi':'🌱','İngilizce':'🇬🇧','Din Kültürü':'🕌','Görsel Sanatlar':'🎨','Müzik':'🎵','Beden Eğitimi':'⚽','Rehberlik':'💬'};
+const ZDR_EV={
+  'Robotik ve Kodlama':['Evde bir işi (ör. kahvaltı hazırlama) birlikte adım adım yazıp “algoritma” oyunu oynayın.','Haftada 2–3 kez 15 dakika blok kodlama oyunu (siteden) oynayın; ekran süresini kısa tutun.','Yaptığı projeyi size anlatmasını isteyin; anlatmak öğrendiğini pekiştirir.'],
+  'Satranç':['Haftada 1–2 kez birlikte kısa bir oyun oynayın; sonunda “hangi hamle iyiydi?” diye konuşun.','Kaybettiğinde sakin kalmayı, kazandığında rakibini kutlamayı birlikte örnekleyin.','Günde 5–10 dakika mat bulmacası çözmek düzenli pratik sağlar.'],
+  'Akıl ve Zekâ Oyunları':['Akşamları 10–15 dakika aile kutu oyunu (mangala, dama, tangram) oynayın.','Zorlandığında hemen çözümü söylemeyin; ipucu vererek denemesini destekleyin.','Hafıza oyunlarını kısa, keyifli bir aile etkinliği olarak oynayın.'],
+  'Yapay Zekâ':['Yapay zekâ araçlarını birlikte ve sizin yanınızda kullanın; kişisel bilgi paylaşmamayı hatırlatın.','“Bu bilgi doğru mu, nereden biliyoruz?” sorusunu birlikte sorun.','Yapay zekâya ödev yaptırmak yerine soru sormayı ve fikir almayı teşvik edin.'],
+  'Eğitim Koçluğu':['Haftalık planını birlikte gözden geçirin; tamamlananları takdir edin.','Çalışma ortamını sessiz ve telefondan uzak tutun.','Deneme sonuçlarını birlikte inceleyin; nete değil gelişime odaklanın.'],
+  '*':['Her gün kısa bir süre o günü ve öğrendiklerini konuşun.','Ödev ve tekrar için her gün aynı saatte kısa bir çalışma zamanı belirleyin.','Gösterdiği çabayı somut olarak takdir edin (“Şu soruda çok sabırlıydın”).']};
+function zDrBeceriler(ders){ return ZDR_BECERI[ders]||ZDR_BECERI['*']; }
+function zDrEv(ders){ return ZDR_EV[ders]||ZDR_EV['*']; }
+function zDrSinifAnah(sinif, donem){ return 'k12_drapor_'+(donem||ZKARNE_DONEM)+'_'+(zAnahtar(sinif||'')||'yok'); }
+function zDrFotoAnah(ogrId, donem, ak){ return 'k12_drapor_foto_'+(zAnahtar(ogrId||'')||'yok')+'_'+(donem||ZKARNE_DONEM)+'_'+ak; }
+function zDrHedefBaslik(donem){ return String(donem||ZKARNE_DONEM).slice(-2)==='d1'?'🎯 2. dönem hedeflerimiz':'🎯 Yeni dönem hedeflerimiz'; }
+async function zDrSessizOku(db, id){ try{ const sn=await _fbSDK().getDoc(okulRef(db,id)); return sn.exists()?sn.data():{}; }catch(e){ return null; } }
+function zDrOgrAnah(id){ return 'k12_drapor_ogr_'+(zAnahtar(id||'')||'yok'); }
+function zDrAnah(ogrt, ders){ return zAnahtar(ogrt||'')+'__'+zAnahtar(ders||''); }
+function zDrSatirlar(t){ return String(t||'').split(/\n+/).map(x=>x.replace(/^[\s•\-*✓✔·]+/,'').trim()).filter(Boolean).slice(0,6); }
+function zDrE(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+/* Beceri seviyelerinden güçlü yanlar ve hedefler (kural tabanlı, öğretmen düzenler) */
+function zDrOtomatik(r){ const b=r.beceri||{}; const l=zDrBeceriler(r.ders).map(ad=>({ad, n:Number(b[ad])||0})).filter(x=>x.n);
+  const guclu=l.filter(x=>x.n>=3).sort((a,c)=>c.n-a.n).slice(0,3).map(x=>x.ad.replace(/\s*\(.*\)$/,'')+' konusunda '+(x.n===4?'çok başarılı':'başarılı'));
+  const hedef=l.filter(x=>x.n<=2).sort((a,c)=>a.n-c.n).slice(0,3).map(x=>x.ad.replace(/\s*\(.*\)$/,'')+' becerisini güçlendirmek');
+  if(!hedef.length && l.length) hedef.push('Kazandığı becerileri daha zor görevlerde kullanmak');
+  return {guclu, hedef}; }
+/* Sistem verisinden rapor fotoğrafı (yayınlarken anlık kopya alınır) */
+async function zDrVeriTopla(db, o, ctx){ const v=zKarneVeri(o, ctx); const out={odevYapilan:v.odevYapilan, odevToplam:v.odevToplam, odevOran:v.oran, gelmedi:v.gelmedi, gec:v.gec, yoklamaGun:v.yoklamaGun, yildiz:v.yildiz, kitap:v.kitap, degOrt:v.degOrt};
+  try{ const dd=await zDrSessizOku(db, zDenOgrAnah(o.id)); const l=zDenSirala((dd&&dd.liste)||[]).filter(s=>zDenSatir(s,o.id)); if(l.length){ const s=l[l.length-1], r=zDenSatir(s,o.id); out.deneme={ay:s.ay, yuzde:zDenGenelYuzde(s,r), ilk:zDenGenelYuzde(l[0],zDenSatir(l[0],o.id)), adet:l.length}; } }catch(e){}
+  try{ const od=await zDrSessizOku(db, zOkumaAnah(o)); const m=zOkumaHarita({liste:(od&&od.liste)||[]}); const kk=zOkuma(o,m); const bit=kk.kitaplar.filter(k=>k.durum==='bitti'); if(kk.log.length||bit.length){ out.okuma={bitti:bit.length, sayfa:kk.log.reduce((t,x)=>t+(Number(x.sayfa)||0),0)}; } }catch(e){}
+  return out; }
+
+/* ——— Raporun A4 HTML'i (önizleme, PDF ve yazdırma aynı tasarımı kullanır) ——— */
+function zDrSayfaHtml(o, r, foto){ const e=zDrE; const ik=ZDR_DERS_IK[r.ders]||'📘'; const v=r.veri||{}; const ad1=zIlkAd(o.ad);
+  const kut=(b,d,renk)=>'<div style="flex:1;min-width:0;background:'+renk+'12;border:2px solid '+renk+'40;border-radius:16px;padding:9px 6px;text-align:center"><div style="font-size:22px;font-weight:900;color:'+renk+'">'+b+'</div><div style="font-size:11px;font-weight:700;color:#475569;margin-top:2px">'+d+'</div></div>';
+  const N=x=>{ const n=Number(x); return isFinite(n)?Math.round(n):0; };
+  const kutular=[]; const gm=N(v.gelmedi); if(N(v.yoklamaGun)>0) kutular.push(kut(gm?gm+' gün':'✓','Devamsızlık'+(gm?'':' yok'),'#0ea5e9'));
+  if(v.odevOran!==null&&v.odevOran!==undefined&&N(v.odevToplam)>0) kutular.push(kut('%'+N(v.odevOran),'Ödev ('+N(v.odevYapilan)+'/'+N(v.odevToplam)+')','#8b5cf6'));
+  kutular.push(kut('⭐ '+N(v.yildiz),'Yıldız','#f59e0b')); if(v.okuma) kutular.push(kut(N(v.okuma.bitti),'Kitap · '+N(v.okuma.sayfa)+' sayfa','#10b981')); else if(N(v.kitap)) kutular.push(kut(N(v.kitap),'Okunan kitap','#10b981'));
+  if(v.deneme&&v.deneme.yuzde!==null&&v.deneme.yuzde!==undefined){ const dy=N(v.deneme.yuzde), di=(v.deneme.ilk===null||v.deneme.ilk===undefined)?null:N(v.deneme.ilk); kutular.push(kut('%'+dy,'Deneme'+(N(v.deneme.adet)>1&&di!==null&&dy!==di?(' ('+(dy>di?'▲':'▼')+Math.abs(dy-di)+')'):''),'#e11d48')); }
+  const bec=zDrBeceriler(r.ders).map(b=>{ const n=Math.max(0,Math.min(4,Math.round(Number((r.beceri||{})[b])||0))); const sv=ZDR_SEVIYE[n-1]; return '<div style="display:flex;align-items:center;gap:8px;margin:5px 0"><div style="width:42%;font-size:12.5px;font-weight:700;color:#1e293b">'+e(b)+'</div><div style="flex:1;display:flex;gap:3px">'+[1,2,3,4].map(k=>'<div style="flex:1;height:13px;border-radius:7px;background:'+(n>=k?ZDR_SEVIYE[n-1].renk:'#e2e8f0')+'"></div>').join('')+'</div><div style="width:86px;font-size:11.5px;font-weight:800;color:'+(sv?sv.renk:'#94a3b8')+';text-align:right">'+(sv?sv.ik+' '+sv.ad:'—')+'</div></div>'; }).join('');
+  const liste=(l,isaret,renk)=>(l||[]).map(x=>'<div style="display:flex;gap:7px;margin:4px 0;font-size:12.5px;line-height:1.45;color:#1e293b"><span style="color:'+renk+';font-weight:900">'+isaret+'</span><span>'+e(x)+'</span></div>').join('');
+  const konular=(r.konular||[]).length?'<div style="margin-top:12px"><div style="font-size:13px;font-weight:900;color:#4338ca;margin-bottom:5px">📚 Bu dönem neler öğrendik?</div><div>'+r.konular.slice(0,12).map(k=>'<span style="display:inline-block;margin:2px 4px 2px 0;padding:4px 9px;border-radius:999px;background:#eef2ff;color:#3730a3;font-size:11px;font-weight:700">'+e(k)+'</span>').join('')+'</div></div>':'';
+  const sec=(bas,ic,renk,bg)=>'<div style="flex:1;min-width:0;background:'+bg+';border-radius:16px;padding:10px 12px"><div style="font-size:13px;font-weight:900;color:'+renk+';margin-bottom:3px">'+bas+'</div>'+ic+'</div>';
+  return '<div class="zdr-sayfa" style="width:794px;min-height:1110px;box-sizing:border-box;padding:0 0 18px;background:#fff;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#0f172a;page-break-after:always;position:relative">'
+   +'<div style="background:linear-gradient(120deg,#4f46e5,#7c3aed 55%,#db2777);color:#fff;padding:22px 30px 20px;border-radius:0 0 28px 28px;display:flex;align-items:center;gap:16px">'
+   +'<img src="'+e(typeof DK_LOGO!=='undefined'?DK_LOGO:'')+'" style="width:62px;height:62px;border-radius:16px;background:#fff;object-fit:contain;padding:4px" alt="">'
+   +'<div style="flex:1"><div style="font-size:12px;font-weight:800;letter-spacing:2px;opacity:.9">'+e(ZKARNE_DONEM_AD)+' SONU GELİŞİM RAPORU</div><div style="font-size:27px;font-weight:900;margin-top:2px">'+e(o.ad)+'</div><div style="font-size:13.5px;font-weight:700;opacity:.95">'+e(o.sinif||'')+(o.sube?(' '+e(o.sube)):'')+' · '+ik+' '+e(r.ders)+' · '+e(r.ogretmen)+'</div></div>'
+   +'<div style="font-size:54px">'+ik+'</div></div>'
+   +'<div style="padding:16px 30px 0">'
+   +(kutular.length?'<div style="display:flex;gap:8px">'+kutular.join('')+'</div>':'')
+   +konular
+   +'<div style="margin-top:14px;border:2px solid #e0e7ff;border-radius:18px;padding:10px 14px"><div style="font-size:13px;font-weight:900;color:#4338ca;margin-bottom:2px">🌱 Beceri gelişimi</div>'+bec
+   +'<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:6px;font-size:10.5px;color:#64748b;font-weight:700">'+ZDR_SEVIYE.map(s=>'<span>'+s.ik+' '+s.ad+'</span>').join('')+'</div></div>'
+   +(r.gorus?'<div style="margin-top:14px;background:linear-gradient(135deg,#fef3c7,#fde68a40);border-left:6px solid #f59e0b;border-radius:16px;padding:12px 16px"><div style="font-size:13px;font-weight:900;color:#92400e;margin-bottom:4px">💌 Öğretmenimizin görüşü</div><div style="font-size:13.5px;line-height:1.6;color:#1f2937">'+e(String(r.gorus).slice(0,900)).replace(/\n/g,'<br>')+'</div></div>':'')
+   +'<div style="display:flex;gap:10px;margin-top:12px">'+sec('💪 Güçlü yanları',liste(r.guclu,'✓','#059669'),'#047857','#ecfdf5')+sec(zDrHedefBaslik(r.donem),liste(r.hedef,'➜','#4f46e5'),'#3730a3','#eef2ff')+'</div>'
+   +'<div style="display:flex;gap:10px;margin-top:12px">'+sec('🏡 Evde birlikte yapabilecekleriniz',liste(r.ev,'♥','#db2777'),'#be185d','#fdf2f8')+(foto?'<div style="width:210px;background:#f8fafc;border-radius:16px;padding:8px;text-align:center"><div style="font-size:12px;font-weight:900;color:#475569;margin-bottom:5px">🏆 Dönemin eseri</div><img src="'+e(foto)+'" style="width:194px;height:150px;object-fit:cover;border-radius:12px" alt=""></div>':'')+'</div>'
+   +'<div style="margin-top:16px;display:flex;align-items:flex-end;justify-content:space-between;border-top:2px dashed #e2e8f0;padding-top:10px"><div style="font-size:11px;color:#64748b;line-height:1.5;max-width:470px">'+e(ad1)+' için hazırlanan bu rapor, dönem boyunca yapılan gözlemlere ve okul sistemimizdeki kayıtlara dayanır. Sorularınız için uygulamadan öğretmenimize yazabilirsiniz.</div><div style="text-align:center"><div style="font-family:\'Brush Script MT\',cursive;font-size:22px;color:#4338ca">'+e(r.ogretmen)+'</div><div style="font-size:11px;font-weight:800;color:#475569;border-top:1.5px solid #94a3b8;padding-top:2px">'+e(r.ders)+' Öğretmeni</div></div></div>'
+   +'<div style="margin-top:8px;font-size:10px;color:#94a3b8;text-align:right">Değişim Koleji · '+e(new Date(r.yayinTs||r.ts||Date.now()).toLocaleDateString('tr-TR'))+'</div>'
+   +'</div></div>'; }
+/* Kapak (birden fazla ders raporu tek dosyada) */
+function zDrKapakHtml(o, l){ const e=zDrE; return '<div class="zdr-sayfa" style="width:794px;height:1110px;box-sizing:border-box;background:linear-gradient(160deg,#4f46e5,#7c3aed 50%,#db2777);color:#fff;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;page-break-after:always;padding:40px">'
+  +'<img src="'+e(typeof DK_LOGO!=='undefined'?DK_LOGO:'')+'" style="width:110px;height:110px;border-radius:26px;background:#fff;padding:6px;object-fit:contain" alt=""><div style="font-size:16px;font-weight:800;letter-spacing:4px;margin-top:26px;opacity:.9">'+e(ZKARNE_DONEM_AD)+' SONU</div><div style="font-size:46px;font-weight:900;margin-top:6px">Gelişim Dosyası</div>'
+  +'<div style="font-size:34px;font-weight:900;margin-top:30px;background:rgba(255,255,255,.18);padding:12px 34px;border-radius:999px">'+e(o.ad)+'</div><div style="font-size:18px;font-weight:700;margin-top:10px;opacity:.95">'+e(o.sinif||'')+(o.sube?(' '+e(o.sube)):'')+'</div>'
+  +'<div style="margin-top:40px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:600px">'+l.map(r=>'<span style="background:#fff;color:#4338ca;border-radius:999px;padding:8px 16px;font-size:15px;font-weight:800">'+(ZDR_DERS_IK[r.ders]||'📘')+' '+e(r.ders)+'</span>').join('')+'</div>'
+  +'<div style="margin-top:60px;font-size:14px;opacity:.9">Değişim Koleji · '+e(new Date().toLocaleDateString('tr-TR'))+'</div></div>'; }
+/* PDF üret → paylaş (WhatsApp vb.) ya da indir. Olmazsa yazdırma penceresi. */
+/* PDF sayfa sayfa üretilir (büyük sınıfta tek dev tuval sorunu olmasın); paylaş/indir için yeni dokunuş istenir (iOS paylaşım izni) */
+async function zDrPdf(sayfalar, dosyaAd, ilerle){ const ad=String(dosyaAd).replace(/[^a-z0-9ğüşöçıİĞÜŞÖÇ_ -]/gi,'_').slice(0,60)+'.pdf';
+  if(typeof html2pdf==='undefined'){ zDrHazirKutu(null, ad, sayfalar.join('')); return; }
+  const kap=document.createElement('div'); kap.style.cssText='position:fixed;left:-12000px;top:0;width:794px;background:#fff;z-index:-1'; document.body.appendChild(kap);
+  try{ const els=sayfalar.map(h=>{ const d=document.createElement('div'); d.style.cssText='width:794px;background:#fff'; d.innerHTML=h; kap.appendChild(d); return d; }); await new Promise(r=>setTimeout(r,150));
+    const opt={margin:0, filename:ad, image:{type:'jpeg',quality:0.88}, html2canvas:{scale:(sayfalar.length>8?1.6:2),useCORS:true,backgroundColor:'#ffffff',scrollY:0,windowWidth:794}, jsPDF:{unit:'px',format:[794,1123],orientation:'portrait',hotfixes:['px_scaling']}, pagebreak:{mode:['css']}};
+    let w=html2pdf().set(opt).from(els[0]).toPdf();
+    els.slice(1).forEach((el,k)=>{ w=w.get('pdf').then(pdf=>{ pdf.addPage(); if(ilerle) ilerle(k+2, els.length); }).from(el).toContainer().toCanvas().toPdf(); });
+    const blob=await w.outputPdf('blob'); zDrHazirKutu(blob, ad, null);
+  }catch(e){ zDrHazirKutu(null, ad, sayfalar.join('')); } finally { try{ kap.remove(); }catch(e){} } }
+/* "PDF hazır" kutusu: Paylaş (WhatsApp vb.) · İndir · (olmazsa) Yazdır */
+function zDrHazirKutu(blob, ad, yedekHtml){ try{ const eski=document.getElementById('zdr-hazir'); if(eski) eski.remove(); }catch(e){}
+  const k=document.createElement('div'); k.id='zdr-hazir'; k.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center;font-family:-apple-system,Segoe UI,Roboto,sans-serif';
+  const btn='display:block;width:100%;padding:14px;border:0;border-radius:14px;font-size:16px;font-weight:800;margin-top:8px';
+  k.innerHTML='<div style="background:#fff;width:100%;max-width:480px;border-radius:24px 24px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))"><div style="font-size:18px;font-weight:900;color:#1e293b">'+(blob?'📄 PDF hazır':'⚠️ PDF bu cihazda oluşturulamadı')+'</div><div style="font-size:13px;color:#64748b;margin-top:2px">'+zDrE(ad)+'</div>'
+    +(blob?'<button data-k="pay" style="'+btn+';background:#16a34a;color:#fff">📤 Paylaş (WhatsApp…)</button><button data-k="ind" style="'+btn+';background:#4f46e5;color:#fff">⬇️ İndir / Aç</button>':'<button data-k="yaz" style="'+btn+';background:#4f46e5;color:#fff">🖨️ Yazdır / PDF olarak kaydet</button>')
+    +'<button data-k="kap" style="'+btn+';background:#f1f5f9;color:#334155">Kapat</button></div>';
+  document.body.appendChild(k);
+  k.addEventListener('click', async ev=>{ const b=ev.target.closest('button'); if(ev.target===k){ k.remove(); return; } if(!b) return; const t=b.getAttribute('data-k');
+    if(t==='kap'){ k.remove(); return; }
+    if(t==='yaz'){ zDrYazdir(yedekHtml||'', ad); k.remove(); return; }
+    if(t==='pay'){ try{ const f=new File([blob], ad, {type:'application/pdf'}); if(navigator.canShare && navigator.canShare({files:[f]})){ await navigator.share({files:[f], title:ad}); k.remove(); return; } }catch(err){ if(err && err.name==='AbortError') return; } }
+    try{ const u=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=u; a.download=ad; a.target='_blank'; document.body.appendChild(a); a.click(); setTimeout(()=>{ try{ URL.revokeObjectURL(u); a.remove(); }catch(e){} },60000); }catch(e){ alert('İndirilemedi.'); } k.remove(); }); }
+function zDrYazdir(html, baslik){ const w=window.open('','_blank'); if(!w){ alert('Açılır pencere engellendi. İzin verip tekrar deneyin.'); return; }
+  w.document.open(); w.document.write('<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+zDrE(baslik)+'</title><style>@page{size:A4;margin:0}body{margin:0;background:#e2e8f0}.zdr-sayfa{margin:0 auto 12px;box-shadow:0 4px 20px rgba(0,0,0,.12)}.btn{position:fixed;top:10px;right:10px;background:#4f46e5;color:#fff;border:0;border-radius:10px;padding:10px 14px;font-weight:800;z-index:9}@media print{.btn{display:none}body{background:#fff}.zdr-sayfa{margin:0;box-shadow:none}}</style></head><body><button class="btn" onclick="print()">🖨️ Yazdır / PDF</button>'+html+'</body></html>'); w.document.close(); }
+
+/* Ekrana sığacak şekilde küçültülmüş A4 önizleme */
+const ZDrOnizle = ({ html }) => { const ref=React.useRef(null); const [o,setO]=useState(0.45); const [h,setH]=useState(500);
+  useEffect(()=>{ const f=()=>{ const el=ref.current; if(!el) return; const w=el.clientWidth||340; const s=Math.min(1,w/794); setO(s); const ic=el.firstChild; if(ic) setH(Math.ceil(ic.scrollHeight*s)); }; f(); const t=setTimeout(f,300); window.addEventListener('resize',f); return ()=>{ clearTimeout(t); window.removeEventListener('resize',f); }; },[html]);
+  return (<div ref={ref} style={{width:'100%', height:h, overflow:'hidden', borderRadius:16, boxShadow:'0 4px 18px rgba(15,23,42,.12)', background:'#fff'}}><div style={{width:794, transform:'scale('+o+')', transformOrigin:'top left'}} dangerouslySetInnerHTML={{__html:html}}></div></div>); };
+
+/* ============ ÖĞRETMEN: Dönem Sonu Raporu ============ */
+const ZDonemRaporMerkezi = ({ db, user, ogrenciler, odevler, teslimler }) => {
+  const ben=(user&&user.name)||'Öğretmen';
+  const ogr=(ogrenciler||[]).filter(o=>o&&!zOnurDemo(o.ad));
+  const siniflar=Array.from(new Set(ogr.map(o=>o.sinif).filter(Boolean))).sort((a,b)=>(typeof zSinifNo==='function'?zSinifNo(a)-zSinifNo(b):String(a).localeCompare(String(b),'tr',{numeric:true})));
+  const [sinif,setSinif]=useState(()=>{ try{ return localStorage.getItem('zdr_sinif')||''; }catch(e){ return ''; } });
+  const [ders,setDers]=useState(()=>{ try{ return localStorage.getItem('zdr_ders')||(/barış|baris/i.test(ben)?'Robotik ve Kodlama':'Sınıf Öğretmeni (genel)'); }catch(e){ return 'Sınıf Öğretmeni (genel)'; } });
+  const aktif=siniflar.indexOf(sinif)>=0?sinif:(siniflar[0]||'');
+  useEffect(()=>{ try{ localStorage.setItem('zdr_sinif',aktif); localStorage.setItem('zdr_ders',ders); }catch(e){} },[aktif,ders]);
+  return (<div className="space-y-3">
+    <div className="rounded-3xl bg-gradient-to-br from-indigo-600 via-violet-600 to-pink-600 text-white p-4 shadow-md">
+      <p className="text-[11px] font-black tracking-[.2em] text-pink-100">{ZKARNE_DONEM_AD} SONU</p>
+      <p className="text-[20px] font-black">📘 Gelişim Raporu</p>
+      <p className="text-[12px] text-white/90">Her öğrenciye renkli, kişisel bir rapor: beceriler, görüşünüz, hedefler ve evde destek. Sistemdeki veriler kendiliğinden eklenir. Veliye uygulamadan ve PDF olarak gider.</p>
+      <div className="grid grid-cols-2 gap-2 mt-2"><select value={ders} onChange={e=>setDers(e.target.value)} className="px-2 py-2 rounded-xl text-slate-800 text-[13px] font-black">{ZKARNE_DERSLER.map(d=><option key={d} value={d}>{(ZDR_DERS_IK[d]||'📘')+' '+d}</option>)}</select>
+        <select value={aktif} onChange={e=>setSinif(e.target.value)} className="px-2 py-2 rounded-xl text-slate-800 text-[13px] font-black">{siniflar.map(s=><option key={s} value={s}>{s}</option>)}</select></div>
+    </div>
+    {aktif ? <ZDrSinif key={aktif+'|'+ders} db={db} ben={ben} ders={ders} aktif={aktif} liste={ogr.filter(o=>o.sinif===aktif).sort((a,b)=>String(a.ad).localeCompare(String(b.ad),'tr'))} odevler={odevler} teslimler={teslimler} /> : <p className="text-center text-slate-400 text-sm py-5">Sınıf yok.</p>}
+  </div>); };
+/* Seçilen sınıf + ders (sınıf/ders değişince baştan yüklenir; eski veri yeni sınıfa karışmaz) */
+const ZDrSinif = ({ db, ben, ders, aktif, liste, odevler, teslimler }) => {
+  const yd=useOkulDoc(db,'k12_yoklama'); const degDoc=useOkulDoc(db,'k12_degerlendirme');
+  const kd=useOkulDoc(db, zDrSinifAnah(aktif)); const doc=kd||{};
+  const ak=zDrAnah(ben,ders); const ok2=ZKARNE_DONEM+'__'+ak;
+  const rap=o=>doc['r__'+o.id+'__'+ak]||null; const yanit=o=>doc['y__'+o.id+'__'+ak]||null; const okundu=o=>doc['o__'+o.id+'__'+ak]||null;
+  const kDoc=doc['k__'+ak]; const konular=(kDoc&&Array.isArray(kDoc.konular))?kDoc.konular:(ZKARNE_DONEM.slice(-2)==='d1'?(ZDR_KONU[ders]||[]):[]);
+  const [konuAc,setKonuAc]=useState(false); const [konuMetin,setKonuMetin]=useState(''); const [acik,setAcik]=useState(''); const [is,setIs]=useState(null); const durRef=React.useRef(false);
+  const ctx={odevler, teslimler, yoklama:(yd&&yd.liste)||[], degDoc};
+  const yaz=async(o, r)=>okulYaz(db, zDrSinifAnah(aktif), {['r__'+o.id+'__'+ak]:r});
+  const bos=o=>({ders, ogretmen:ben, ogrId:o.id, ad:o.ad, sinif:o.sinif, donem:ZKARNE_DONEM, ak, beceri:{}, gorus:'', guclu:[], hedef:[], ev:zDrEv(ders).slice(), ts:Date.now(), yayinda:false});
+  /* Yapay zekâ: görüş + güçlü yanlar + hedefler + evde destek (yalnız verilen verilere dayanır) */
+  const aiYaz=async(o, r)=>{ const v=zKarneVeri(o,ctx); const bec=zDrBeceriler(ders).map(b=>b+': '+((ZDR_SEVIYE[(Number((r.beceri||{})[b])||0)-1]||{}).ad||'değerlendirilmedi')).join('; ');
+    const p='Sen deneyimli ve sıcak bir öğretmensin. '+zIlkAd(o.ad)+' adlı '+(o.sinif||'')+' öğrencisi için '+ders+' dersinde '+ZKARNE_DONEM_AD.toLowerCase()+' sonu VELİYE gidecek gelişim raporu yazıyorsun.\nVeriler: beceri seviyeleri ('+bec+'); ödev '+v.odevYapilan+'/'+v.odevToplam+'; devamsızlık '+v.gelmedi+' gün; yıldız '+v.yildiz+(v.enCok.length?(' (en çok: '+v.enCok.join(', ')+')'):'')+'; okunan kitap '+v.kitap+'.\nBu dönem işlenen konular: '+(konular.join(', ')||'belirtilmedi')+'.\n'
+      +'Yalnız JSON döndür: {"gorus":"4-5 cümle, velinin okuyacağı sıcak, saygılı, somut paragraf","guclu":["en fazla 3 kısa madde"],"hedef":["gelecek dönem için en fazla 3 kısa, ulaşılabilir hedef"],"ev":["velinin evde yapabileceği en fazla 3 kısa, somut öneri"]}\nKurallar: Türkçe; yalnız verilen verilere dayan, uydurma; abartılı vaat yok; "öğrenme stili" ifadesi kullanma; gelişime açık alanı nazikçe ve öneriyle söyle; soyadı kullanma; emoji ve tırnak kullanma.';
+    const c=await geminiMetin(cozKey(),cozModel(),p); const j=zDenJson(c); if(!j||!j.gorus) throw new Error('boş');
+    const temiz=l=>(Array.isArray(l)?l:[]).map(x=>String(x||'').replace(/[*#`"]/g,'').trim()).filter(Boolean).slice(0,3);
+    return {...r, gorus:String(j.gorus).replace(/[*#`]/g,'').trim().slice(0,900), guclu:temiz(j.guclu), hedef:temiz(j.hedef), ev:temiz(j.ev).length?temiz(j.ev):r.ev, aiTaslak:true}; };
+  const yayinla=async(o, r)=>{ const veri=await zDrVeriTopla(db,o,ctx); const k={...r, konular, veri, donem:ZKARNE_DONEM, ak, ogrId:o.id, sinif:o.sinif, yayinda:true, aiTaslak:false, yayinTs:Date.now(), ts:Date.now()};
+    const ok=await okulYaz(db, zDrOgrAnah(o.id), {['r__'+ok2]:k}); if(!ok) return false; await yaz(o, k);
+    if(!r.yayinda){ try{ zPushOlay({rol:['veli'], ogrId:o.id}, {baslik:'📘 '+zIlkAd(o.ad)+' için dönem sonu raporu', govde:ben+' · '+ders+' raporu hazır. Çocuğum › Dönem Sonu Raporları', etiket:'dr'+o.id+ak}); }catch(e){} }
+    return true; };
+  const geriCek=async(o, r)=>{ const ok=await okulYaz(db, zDrOgrAnah(o.id), {['r__'+ok2]:null}); if(ok) await yaz(o,{...r, yayinda:false}); };
+  const hazir=r=>r && r.gorus && Object.keys(r.beceri||{}).length>=3 && !r.aiTaslak;
+  const aiHepsi=async()=>{ const l=liste.filter(o=>{ const r=rap(o); return r && Object.keys(r.beceri||{}).length && !String(r.gorus||'').trim(); }); if(!l.length){ alert('Önce öğrencilerin beceri basamaklarını işaretleyin; yapay zekâ görüşü boş olanlara yazar.'); return; }
+    durRef.current=false; let n=0, h=0; for(let i=0;i<l.length;i++){ if(durRef.current) break; setIs({i:i+1, n:l.length, ad:l[i].ad}); try{ const r=await aiYaz(l[i], rap(l[i])); await yaz(l[i], r); n++; }catch(e){ h++; if(h>=3&&!n){ alert('Yapay zekâ şu an yanıt vermiyor; birazdan tekrar deneyin.'); break; } } }
+    setIs(null); toast('✨ '+n+' rapora görüş yazıldı'+(h?(' · '+h+' yazılamadı'):'')+'. Her raporu açıp okuyun ve kaydedin; okunmayan yapay zekâ taslakları toplu gönderilmez.','green'); };
+  const hepsiYayinla=async()=>{ const l=liste.filter(o=>{ const r=rap(o); return hazir(r) && !r.yayinda; }); const ai=liste.filter(o=>{ const r=rap(o); return r&&r.aiTaslak&&!r.yayinda; }).length;
+    if(!l.length){ alert('Gönderilmeye hazır rapor yok (en az 3 beceri ve görüş gerekli'+(ai?('; '+ai+' yapay zekâ taslağı henüz okunup kaydedilmedi'):'')+').'); return; } if(!window.confirm(l.length+' rapor velilere gönderilsin mi?'+(ai?('\n('+ai+' okunmamış yapay zekâ taslağı gönderilmeyecek.)'):''))) return;
+    durRef.current=false; let n=0; for(let i=0;i<l.length;i++){ if(durRef.current) break; setIs({i:i+1, n:l.length, ad:l[i].ad}); if(await yayinla(l[i], rap(l[i]))) n++; else { alert('Bağlantı sorunu: gönderim durduruldu. '+n+' rapor gönderildi.'); break; } } setIs(null); toast('📣 '+n+' rapor velilere gönderildi','green'); };
+  const sinifPdf=async()=>{ const l=liste.filter(o=>{ const r=rap(o); return r && r.gorus && Object.keys(r.beceri||{}).length>=3; }); if(!l.length){ alert('Hazır rapor yok.'); return; } setIs({i:0, n:l.length, ad:'PDF için veriler toplanıyor', pdf:true});
+    try{ const sayfalar=[]; for(const o of l){ const fd=await zDrSessizOku(db, zDrFotoAnah(o.id, ZKARNE_DONEM, ak)); const f=(fd&&fd.foto)||''; const r=rap(o); sayfalar.push(zDrSayfaHtml(o, {...r, konular:r.konular||konular, veri:r.veri||await zDrVeriTopla(db,o,ctx)}, f)); }
+      setIs({i:1, n:l.length, ad:'PDF sayfaları çiziliyor', pdf:true}); await zDrPdf(sayfalar, aktif+' '+ders+' Dönem Raporları', (i,n)=>setIs({i, n, ad:'PDF sayfaları çiziliyor', pdf:true})); } finally { setIs(null); } };
+  const acO=acik?liste.find(o=>o.id===acik):null;
+  const durum=o=>{ const r=rap(o); if(!r) return {t:'Başlanmadı', c:'bg-slate-100 text-slate-500'}; if(r.yayinda && r.degisti) return {t:'Değişti · gönderilmedi', c:'bg-orange-100 text-orange-700'}; if(r.yayinda) return {t:'Gönderildi', c:'bg-emerald-100 text-emerald-700'}; if(hazir(r)) return {t:'Hazır', c:'bg-indigo-100 text-indigo-700'}; if(r.aiTaslak) return {t:'✨ Okunmadı', c:'bg-violet-100 text-violet-700'}; return {t:'Taslak', c:'bg-amber-100 text-amber-700'}; };
+  const say={yayin:liste.filter(o=>(rap(o)||{}).yayinda).length, hazir:liste.filter(o=>hazir(rap(o))).length};
+  if(kd===null) return <p className="text-center text-slate-400 text-sm py-6">⏳ {aktif} raporları yükleniyor…</p>;
+  return (<div className="space-y-3">
+    <p className="text-[12px] font-black text-slate-500 px-1">{aktif} · {liste.length} öğrenci · {say.hazir} hazır · {say.yayin} gönderildi</p>
+    <div className="rounded-2xl bg-white border border-slate-200 p-3">
+      <button onClick={()=>{ setKonuAc(!konuAc); setKonuMetin(konular.join('\n')); }} className="w-full flex items-center text-left"><span className="flex-1 text-[13px] font-black text-slate-700">📚 Bu dönem işlenen konular ({konular.length})</span><span className="text-slate-400 text-[12px] font-black">{konuAc?'Kapat ▴':'Düzenle ▾'}</span></button>
+      {!konuAc && konular.length>0 && <p className="text-[11.5px] text-slate-500 mt-1 line-clamp-2">{konular.join(' · ')}</p>}
+      {konuAc && <div className="mt-2 space-y-2"><textarea value={konuMetin} onChange={e=>setKonuMetin(e.target.value)} rows={6} placeholder="Her satıra bir konu" className="w-full px-3 py-2 rounded-xl border border-slate-200 text-[13px]"></textarea>
+        <button onClick={async()=>{ const tum=String(konuMetin).split(/\n+/).map(x=>x.trim()).filter(Boolean).slice(0,20); if(await okulYaz(db, zDrSinifAnah(aktif), {['k__'+ak]:{konular:tum, ts:Date.now()}})){ setKonuAc(false); toast('📚 Konular kaydedildi (bu sınıfın bütün raporlarında görünür)','green'); } }} className="w-full py-2 rounded-xl bg-indigo-600 text-white font-black text-[13px]">Kaydet</button></div>}
+    </div>
+    <div className="grid grid-cols-3 gap-2">
+      <button disabled={!!is} onClick={aiHepsi} className="py-2.5 rounded-xl bg-violet-100 text-violet-800 font-black text-[11.5px] disabled:opacity-50">✨ Boş görüşleri yaz</button>
+      <button disabled={!!is} onClick={hepsiYayinla} className="py-2.5 rounded-xl bg-indigo-600 text-white font-black text-[11.5px] disabled:opacity-50">📣 Hazırları gönder</button>
+      <button disabled={!!is} onClick={sinifPdf} className="py-2.5 rounded-xl bg-slate-800 text-white font-black text-[11.5px] disabled:opacity-50">📄 Sınıf PDF'i</button>
+    </div>
+    {is && <div className="bg-indigo-50 rounded-xl px-3 py-2 flex items-center gap-2"><span className="flex-1 text-[12.5px] font-bold text-indigo-700">⏳ {is.n&&is.i?(is.i+'/'+is.n+' · '):''}{is.ad}</span>{!is.pdf && <button onClick={()=>{ durRef.current=true; }} className="text-[12px] font-black text-rose-600">Durdur</button>}</div>}
+    <div className="rounded-2xl bg-white border border-slate-200 divide-y divide-slate-100">
+      {liste.length===0 && <p className="text-center text-slate-400 text-sm py-5">Bu sınıfta öğrenci yok.</p>}
+      {liste.map(o=>{ const d=durum(o); const y=yanit(o); const ok=okundu(o); return (<button key={o.id} onClick={()=>setAcik(o.id)} className="w-full text-left flex items-center gap-2 px-3 py-2.5">
+        <span className="flex-1 min-w-0"><b className="text-[13.5px] block truncate">{o.ad}</b><span className="text-[11px] text-slate-500">{(rap(o)&&Object.keys(rap(o).beceri||{}).length)||0}/{zDrBeceriler(ders).length} beceri{ok?' · 👀 veli okudu':''}{y&&y.metin?' · 💬 veli yazdı':''}{y&&y.tesekkur?' · ❤️':''}{rap(o)&&rap(o).aiTaslak?' · ✨ okunmadı':''}</span></span>
+        <span className={'px-2 py-1 rounded-lg text-[10.5px] font-black '+d.c}>{d.t}</span><span className="text-slate-300">›</span></button>); })}
+    </div>
+    {acO && <ZDrEditor key={acO.id+ak} db={db} o={acO} r={rap(acO)||bos(acO)} ders={ders} ben={ben} ak={ak} konular={konular} ctx={ctx} yanit={yanit(acO)} okundu={okundu(acO)} yaz={yaz} aiYaz={aiYaz} yayinla={yayinla} geriCek={geriCek} onKapat={()=>setAcik('')}
+      onSonraki={()=>{ const i=liste.findIndex(x=>x.id===acO.id); setAcik(liste[i+1]?liste[i+1].id:''); }} />}
+  </div>); };
+
+/* Tek öğrencinin rapor düzenleyicisi */
+const ZDrEditor = ({ db, o, r, ders, ben, ak, konular, ctx, yanit, okundu, yaz, aiYaz, yayinla, geriCek, onKapat, onSonraki }) => {
+  const [t,setT]=useState(()=>({...r})); const [g,setG]=useState(()=>({guclu:(r.guclu||[]).join('\n'), hedef:(r.hedef||[]).join('\n'), ev:(r.ev||[]).join('\n')}));
+  const [yuk,setYuk]=useState(''); const [foto,setFoto]=useState(null); const [onz,setOnz]=useState(false); const [degisti,setDegisti]=useState(false);
+  const fd=useOkulDoc(db, zDrFotoAnah(o.id, ZKARNE_DONEM, ak)); const kayitliFoto=(fd&&fd.foto)||''; const fotoGoster=foto!==null?foto:kayitliFoto;
+  const v=zKarneVeri(o,ctx); const karneDoc=useOkulDoc(db,'k12_karne_'+ZKARNE_DONEM+'_'+zAnahtar(o.sinif||'yok')); const _kg=(karneDoc&&karneDoc[o.id+'__'+zAnahtar(ben)])||null; const karneGorus=_kg&&(!_kg.ders||_kg.ders===ders)?_kg:null;
+  const guncel=()=>({...t, gorus:String(t.gorus||'').slice(0,900), guclu:zDrSatirlar(g.guclu), hedef:zDrSatirlar(g.hedef), ev:zDrSatirlar(g.ev), ders, ogretmen:ben, ogrId:o.id, ad:o.ad, sinif:o.sinif, donem:ZKARNE_DONEM, ak, aiTaslak:false, ts:Date.now()});
+  const sev=(b,n)=>{ setT(x=>({...x, beceri:{...(x.beceri||{}), [b]:n}})); setDegisti(true); };
+  /* Yayındaki rapor kaydedilince veliye de güncellenir (eski sürüm velide kalmasın) */
+  const kaydet=async(sessiz)=>{ setYuk('k'); try{ const x=guncel(); let ok; if(t.yayinda && Object.keys(x.beceri||{}).length>=3 && String(x.gorus||'').trim()){ ok=await yayinla(o, {...x, degisti:false}); if(ok&&!sessiz) toast('💾 Kaydedildi ve veliye güncellendi','green'); } else { ok=await yaz(o, x); if(ok&&!sessiz) toast('💾 Kaydedildi','green'); } if(ok) setDegisti(false); return ok; } finally { setYuk(''); } };
+  const otomatik=()=>{ const a=zDrOtomatik(guncel()); setG(x=>({...x, guclu:x.guclu.trim()?x.guclu:a.guclu.join('\n'), hedef:x.hedef.trim()?x.hedef:a.hedef.join('\n')})); if(!String(t.gorus||'').trim()){ const tx=zKarneTaslak(o, v, ders, true); setT(x=>({...x, gorus:tx})); } setDegisti(true); };
+  const ai=async()=>{ if(Object.keys(t.beceri||{}).length<3){ alert('Önce en az 3 beceriyi işaretleyin; görüş bunlara göre yazılır.'); return; } setYuk('ai'); try{ const x=await aiYaz(o, guncel()); setT(y=>({...y, gorus:x.gorus})); setG({guclu:x.guclu.join('\n'), hedef:x.hedef.join('\n'), ev:x.ev.join('\n')}); setDegisti(true); }catch(e){ alert('Yapay zekâ şu an yazamadı. “⚡ Hızlı doldur” ile devam edebilirsiniz.'); } setYuk(''); };
+  const fotoSec=async(e)=>{ const f=e.target.files&&e.target.files[0]; e.target.value=''; if(!f) return; setYuk('f'); try{ let u=''; for(const [m,q] of [[640,0.6],[520,0.5],[420,0.45]]){ const b=await zFotoKucult(f, m, q); u=await new Promise((ok,no)=>{ const fr=new FileReader(); fr.onload=()=>ok(fr.result); fr.onerror=no; fr.readAsDataURL(b); }); if(u.length<=160000) break; } if(u.length>160000){ alert('Fotoğraf çok büyük, başka bir fotoğraf deneyin.'); return; } if(await okulYaz(db, zDrFotoAnah(o.id, ZKARNE_DONEM, ak), {foto:u, ts:Date.now()})){ setFoto(u); toast('📷 Fotoğraf eklendi','green'); } }catch(err){ alert('Fotoğraf eklenemedi.'); } finally { setYuk(''); } };
+  const fotoSil=async()=>{ if(await okulYaz(db, zDrFotoAnah(o.id, ZKARNE_DONEM, ak), {foto:''})) setFoto(''); };
+  const tamam=Object.keys(t.beceri||{}).length>=3 && String(t.gorus||'').trim();
+  const html=()=>{ const x=guncel(); return zDrSayfaHtml(o, {...x, konular, veri:x.veri||{odevYapilan:v.odevYapilan, odevToplam:v.odevToplam, odevOran:v.oran, gelmedi:v.gelmedi, yoklamaGun:v.yoklamaGun, yildiz:v.yildiz, kitap:v.kitap}}, fotoGoster); };
+  const gonder=async()=>{ if(!tamam){ alert('Göndermeden önce en az 3 beceriyi işaretleyin ve görüş yazın.'); return; } setYuk('y'); try{ const ok=await yayinla(o, {...guncel(), degisti:false}); if(ok){ setT(x=>({...x, yayinda:true})); setDegisti(false); toast('📣 Rapor '+zIlkAd(o.ad)+' velisine gönderildi','green'); } } finally { setYuk(''); } };
+  const pdf=async()=>{ setYuk('p'); try{ const x=guncel(); const veri=await zDrVeriTopla(db,o,ctx); await zDrPdf([zDrSayfaHtml(o,{...x, konular, veri}, fotoGoster)], o.ad+' '+ders+' Dönem Raporu'); } finally { setYuk(''); } };
+  const kapat=async()=>{ if(degisti && window.confirm('Değişiklikler kaydedilsin mi?')) await kaydet(true); onKapat(); };
+  return (<div className="fixed inset-0 bg-slate-900/50 flex items-end sm:items-center justify-center" style={{zIndex:9400}} onClick={e=>{ if(e.target===e.currentTarget) kapat(); }}>
+    <div className="w-full max-w-2xl bg-slate-50 rounded-t-3xl sm:rounded-3xl max-h-[94vh] overflow-auto p-4 space-y-3" style={{paddingBottom:'calc(18px + env(safe-area-inset-bottom))'}}>
+      <div className="flex items-center gap-2"><div className="flex-1 min-w-0"><p className="text-[18px] font-black text-slate-800 truncate">{ZDR_DERS_IK[ders]||'📘'} {o.ad}</p><p className="text-[11.5px] font-bold text-slate-500">{o.sinif} · {ders}{t.yayinda?' · ✅ veliye gönderildi':''}{okundu?' · 👀 okundu':''}</p></div><button aria-label="Raporu kapat" onClick={kapat} className="w-9 h-9 rounded-full bg-white border border-slate-200 font-black">✕</button></div>
+      {yanit && (yanit.metin||yanit.tesekkur) && <div className="rounded-2xl bg-pink-50 border border-pink-200 p-3"><p className="text-[12px] font-black text-pink-800">{yanit.tesekkur?'❤️ Veli teşekkür etti':'💬 Veli yazdı'} · {new Date(yanit.ts||Date.now()).toLocaleDateString('tr-TR')}</p>{yanit.metin && <p className="text-[13px] text-slate-700 mt-1 whitespace-pre-line">{yanit.metin}</p>}<p className="text-[10.5px] text-slate-500 mt-1">Yanıtlamak için Mesaj bölümünden veliye yazabilirsiniz.</p></div>}
+      <div className="flex flex-wrap gap-1 text-[10.5px] font-black"><span className="rounded-full px-2 py-0.5 bg-violet-100 text-violet-700">📝 Ödev {v.odevYapilan}/{v.odevToplam}</span><span className="rounded-full px-2 py-0.5 bg-amber-100 text-amber-700">⭐ {v.yildiz}</span><span className="rounded-full px-2 py-0.5 bg-sky-100 text-sky-700">📅 Devamsız {v.gelmedi}</span><span className="rounded-full px-2 py-0.5 bg-emerald-100 text-emerald-700">📚 {v.kitap}</span>{v.degOrt!==null && <span className="rounded-full px-2 py-0.5 bg-rose-100 text-rose-700">📊 %{v.degOrt}</span>}<span className="text-slate-400 font-bold">· rapora kendiliğinden girer</span></div>
+      <div className="rounded-2xl bg-white border border-slate-200 p-3 space-y-2.5"><p className="text-[13px] font-black text-slate-700">🌱 Beceri gelişimi</p>
+        {zDrBeceriler(ders).map(b=>{ const n=Number((t.beceri||{})[b])||0; return (<div key={b}><p className="text-[12.5px] font-bold text-slate-700 mb-1">{b}</p><div className="grid grid-cols-4 gap-1">{ZDR_SEVIYE.map(s=>(<button key={s.n} disabled={yuk==='ai'} onClick={()=>sev(b,s.n)} className="py-1.5 rounded-lg text-[11px] font-black border-2" style={n===s.n?{background:s.renk,borderColor:s.renk,color:'#fff'}:{borderColor:'#e2e8f0',color:'#64748b',background:'#fff'}}>{s.ik} {s.ad}</button>))}</div></div>); })}
+      </div>
+      <div className="grid grid-cols-2 gap-2"><button disabled={!!yuk} onClick={otomatik} className="py-2.5 rounded-xl bg-amber-100 text-amber-900 font-black text-[12.5px]">⚡ Hızlı doldur</button><button disabled={!!yuk} onClick={ai} className="py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white font-black text-[12.5px] disabled:opacity-60">{yuk==='ai'?'⏳ Yazıyor…':'✨ Yapay zekâ yazsın'}</button></div>
+      <div className="rounded-2xl bg-white border border-slate-200 p-3 space-y-2">
+        <div className="flex items-center"><p className="flex-1 text-[13px] font-black text-slate-700">💌 Öğretmen görüşü</p>{karneGorus && karneGorus.metin && <button onClick={()=>{ setT(x=>({...x, gorus:String(karneGorus.metin).slice(0,900)})); setDegisti(true); }} className="text-[11px] font-black text-indigo-600">Karne görüşümü al</button>}</div>
+        <textarea value={t.gorus||''} maxLength={900} disabled={yuk==='ai'} onChange={e=>{ const val=e.target.value; setT(x=>({...x, gorus:val})); setDegisti(true); }} rows={5} placeholder="Veliye yazdığınız kişisel görüş…" className="w-full px-3 py-2 rounded-xl border-2 border-slate-200 text-[13.5px] leading-relaxed outline-none focus:border-indigo-400"></textarea>
+        {[['guclu','💪 Güçlü yanları'],['hedef',zDrHedefBaslik(ZKARNE_DONEM)],['ev','🏡 Evde birlikte (veliye öneri)']].map(([k,b])=>(<div key={k}><p className="text-[12px] font-black text-slate-600 mb-1">{b} <span className="text-slate-400 font-bold">· her satıra bir madde</span></p><textarea value={g[k]} onChange={e=>{ setG({...g, [k]:e.target.value}); setDegisti(true); }} rows={3} className="w-full px-3 py-2 rounded-xl border border-slate-200 text-[12.5px]"></textarea></div>))}
+      </div>
+      <div className="rounded-2xl bg-white border border-slate-200 p-3 flex items-center gap-3">{fotoGoster?<img src={fotoGoster} alt="" className="w-20 h-16 object-cover rounded-xl" />:<span className="w-20 h-16 rounded-xl bg-slate-100 flex items-center justify-center text-2xl">🏆</span>}
+        <div className="flex-1"><p className="text-[12.5px] font-black text-slate-700">Dönemin eseri (isteğe bağlı)</p><p className="text-[11px] text-slate-500">Öğrencinin bir çalışmasının fotoğrafı rapora eklenir. Yüz içermeyen bir eser fotoğrafı seçin.</p><div className="flex gap-2 mt-1"><label className="text-[12px] font-black text-indigo-600 cursor-pointer">{yuk==='f'?'⏳':'📷 '+(fotoGoster?'Değiştir':'Ekle')}<input type="file" accept="image/*" className="hidden" onChange={fotoSec} /></label>{fotoGoster && <button onClick={fotoSil} className="text-[12px] font-black text-rose-500">Kaldır</button>}</div></div></div>
+      <button onClick={()=>setOnz(!onz)} className="w-full py-2 rounded-xl bg-white border border-slate-200 text-slate-700 font-black text-[12.5px]">{onz?'Önizlemeyi kapat ▴':'👁️ Raporu önizle ▾'}</button>
+      {onz && <ZDrOnizle html={html()} />}
+      <div className="grid grid-cols-2 gap-2">
+        <button disabled={!!yuk} onClick={()=>kaydet(false)} className="py-2.5 rounded-xl bg-slate-100 text-slate-700 font-black text-[13px]">{yuk==='k'?'⏳':'💾 Kaydet'}</button>
+        <button disabled={!!yuk} onClick={pdf} className="py-2.5 rounded-xl bg-slate-800 text-white font-black text-[13px]">{yuk==='p'?'⏳ PDF…':'📄 PDF / paylaş'}</button>
+        <button disabled={!!yuk} onClick={gonder} className={'py-2.5 rounded-xl font-black text-[13px] '+(tamam?'bg-indigo-600 text-white':'bg-indigo-100 text-indigo-400')}>{yuk==='y'?'⏳':(t.yayinda?'🔄 Güncelle ve gönder':'📣 Veliye gönder')}</button>
+        <button disabled={!!yuk} onClick={async()=>{ if(degisti) await kaydet(true); onSonraki(); }} className="py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 font-black text-[13px]">Sonraki öğrenci ›</button>
+      </div>
+      {t.yayinda && <button onClick={async()=>{ if(window.confirm('Rapor velinin ekranından kaldırılsın mı?')){ await geriCek(o, guncel()); setT(x=>({...x, yayinda:false})); toast('Rapor geri çekildi','green'); } }} className="w-full text-[12px] font-black text-rose-500 py-1">Veliden geri çek</button>}
+    </div></div>); };
+
+/* ============ VELİ & ÖĞRENCİ: Dönem Sonu Raporları ============ */
+const ZDonemRaporVeli = ({ db, ben, veliModu }) => {
+  const sd=useOkulDoc(db, ben?zDrOgrAnah(ben.id):'k12_drapor_ogr_yok');
+  const [ac,setAc]=useState(''); const [yaziAc,setYaziAc]=useState(false); const [yazi,setYazi]=useState(''); const [yuk,setYuk]=useState('');
+  const [soru,setSoru]=useState(''); const [sohbet,setSohbet]=useState([]); const [sorAc,setSorAc]=useState(false);
+  if(!ben) return null; if(sd===null) return <p className="text-center text-slate-400 text-sm py-4">⏳ Yükleniyor…</p>;
+  const d=sd||{}; const l=Object.keys(d).filter(k=>k.indexOf('r__')===0 && d[k] && d[k].yayinda && (!d[k].ogrId || d[k].ogrId===ben.id)).map(k=>({k:k.slice(3), r:d[k], ak:d[k].ak||k.slice(3).split('__').slice(-2).join('__'), donem:d[k].donem||ZKARNE_DONEM})).sort((a,b)=>String(b.donem).localeCompare(String(a.donem))||String(a.r.ders).localeCompare(String(b.r.ders),'tr'));
+  const donemAd=x=>String(x.donem).slice(-2)==='d2'?'2. Dönem':'1. Dönem';
+  if(!l.length) return <div className="bg-white border-2 border-dashed border-violet-200 rounded-2xl p-5 text-center"><p className="text-3xl">📘</p><p className="font-black text-violet-700 mt-1">Dönem sonu raporu henüz gönderilmedi</p><p className="text-[12px] text-slate-500 mt-1">Öğretmenlerimiz raporları gönderdiğinde burada görünecek ve bildirim alacaksınız.</p></div>;
+  const s=l.find(x=>x.k===ac);
+  const fotoAl=async x=>{ const fd=await zDrSessizOku(db, zDrFotoAnah(ben.id, x.donem, x.ak)); return (fd&&fd.foto)||''; };
+  const okudu=(x)=>{ try{ const isaret='zdr_ok_'+ben.id+'_'+x.k; if(veliModu && !localStorage.getItem(isaret)){ localStorage.setItem(isaret,'1'); okulYaz(db, zDrSinifAnah(x.r.sinif||ben.sinif, x.donem), {['o__'+ben.id+'__'+x.ak]:{ts:Date.now()}}); } }catch(e){} };
+  const yanitYaz=async(x, metin, tesekkur)=>{ if(yuk) return; setYuk('y'); try{ const y={metin:String(metin||'').trim().slice(0,1000), tesekkur:!!tesekkur, ts:Date.now(), veli:true};
+      const a=await okulYaz(db, zDrOgrAnah(ben.id), {['y__'+x.k]:y}); const b=await okulYaz(db, zDrSinifAnah(x.r.sinif||ben.sinif, x.donem), {['y__'+ben.id+'__'+x.ak]:y});
+      if(a||b){ try{ zPushOgretmene(db, x.r.ogretmen, tesekkur&&!y.metin?('❤️ '+zIlkAd(ben.ad)+' velisi teşekkür etti'):('💬 '+zIlkAd(ben.ad)+' velisi rapora yazdı'), y.metin||(x.r.ders+' dönem raporu için teşekkürler'), 'dry'+ben.id); }catch(e){} toast(tesekkur&&!y.metin?'❤️ Teşekkürünüz iletildi':'💬 Mesajınız öğretmene iletildi','green'); setYazi(''); setYaziAc(false); } } finally { setYuk(''); } };
+  const sor=async(x)=>{ const q=soru.trim(); if(!q||yuk) return; const r=x.r; setSohbet(h=>h.concat([{k:'v',t:q}])); setSoru(''); setYuk('s');
+    try{ const bec=zDrBeceriler(r.ders).map(b=>b+': '+((ZDR_SEVIYE[(Number((r.beceri||{})[b])||0)-1]||{}).ad||'-')).join('; ');
+      const p=(veliModu?'Bir velinin sorusunu, çocuğunun ':'Bir öğrencinin sorusunu (sen diliyle, yaşına uygun), kendi ')+r.ders+' dersi dönem sonu raporuna dayanarak yanıtla.\nRapor: öğrenci '+zIlkAd(ben.ad)+' ('+(ben.sinif||'')+'); beceriler: '+bec+'; öğretmen görüşü: '+(r.gorus||'')+'; güçlü yanlar: '+(r.guclu||[]).join(', ')+'; hedefler: '+(r.hedef||[]).join(', ')+'; işlenen konular: '+(r.konular||[]).join(', ')+'.\n'
+        +'Önceki konuşma: '+sohbet.slice(-4).map(m=>(m.k==='v'?'Soru: ':'Asistan: ')+m.t).join(' | ')+'\nSoru: '+q+'\n'
+        +'Kurallar: Türkçe, sıcak, en fazla 5 kısa cümle; yalnız rapordaki bilgilere ve genel kabul görmüş, kanıta dayalı eğitim önerilerine dayan; teşhis koyma, abartılı vaat verme, "öğrenme stili" ifadesi kullanma; rapor dışında bilgi gerekiyorsa öğretmenle görüşmeye yönlendir.';
+      const c=String(await geminiMetin(cozKey(),cozModel(),p)||'').replace(/[*#`]/g,'').trim(); setSohbet(h=>h.concat([{k:'a',t:c||'Şu an yanıt veremiyorum, birazdan tekrar deneyin.'}])); }
+    catch(e){ setSohbet(h=>h.concat([{k:'a',t:'Şu an yanıt veremiyorum, birazdan tekrar deneyin.'}])); } setYuk(''); };
+  const tumPdf=async()=>{ setYuk('p'); try{ const lst=l.filter(x=>x.donem===l[0].donem); const sayfalar=lst.length>1?[zDrKapakHtml(ben, lst.map(x=>x.r))]:[]; for(const x of lst) sayfalar.push(zDrSayfaHtml(ben, x.r, await fotoAl(x))); await zDrPdf(sayfalar, ben.ad+' Dönem Raporu'); } finally { setYuk(''); } };
+  if(!s) return (<div className="space-y-2">
+    {l.map(x=>{ const y=d['y__'+x.k]; return (<button key={x.k} onClick={()=>{ setAc(x.k); setSohbet([]); setSorAc(false); setYaziAc(false); okudu(x); }} className="w-full text-left flex items-center gap-3 rounded-2xl bg-white border border-slate-200 px-3 py-3 shadow-sm">
+      <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 to-pink-500 flex items-center justify-center text-2xl">{ZDR_DERS_IK[x.r.ders]||'📘'}</span>
+      <span className="flex-1 min-w-0"><b className="text-[14px] block truncate">{x.r.ders}</b><span className="text-[11.5px] text-slate-500">{donemAd(x)} · {x.r.ogretmen} · {new Date(x.r.yayinTs||x.r.ts).toLocaleDateString('tr-TR')}{y&&y.metin?' · 💬 yazdınız':''}{y&&y.tesekkur?' · ❤️':''}</span></span><span className="text-indigo-500 font-black text-[13px]">Aç ›</span></button>); })}
+    <button disabled={!!yuk} onClick={tumPdf} className="w-full py-2.5 rounded-xl bg-indigo-600 text-white font-black text-[13px] disabled:opacity-60">{yuk==='p'?'⏳ PDF hazırlanıyor…':(l.length>1?'📄 Tüm raporlar tek PDF (kapaklı)':'📄 PDF indir / paylaş')}</button>
+  </div>);
+  const y=d['y__'+s.k];
+  return (<div className="space-y-2.5">
+    <button onClick={()=>setAc('')} className="text-[12.5px] font-black text-indigo-600">‹ Tüm raporlar</button>
+    <ZDrVeliOnizle db={db} ben={ben} x={s} />
+    <div className="grid grid-cols-2 gap-2">
+      <button disabled={!!yuk} onClick={async()=>{ setYuk('p'); try{ await zDrPdf([zDrSayfaHtml(ben, s.r, await fotoAl(s))], ben.ad+' '+s.r.ders+' Dönem Raporu'); } finally { setYuk(''); } }} className="py-2.5 rounded-xl bg-slate-800 text-white font-black text-[12.5px]">{yuk==='p'?'⏳ PDF…':'📄 PDF indir / paylaş'}</button>
+      {veliModu ? <button disabled={!!yuk || (y&&y.tesekkur)} onClick={()=>yanitYaz(s,(y&&y.metin)||'',true)} className="py-2.5 rounded-xl bg-pink-100 text-pink-700 font-black text-[12.5px] disabled:opacity-60">{y&&y.tesekkur?'❤️ Teşekkür edildi':'❤️ Teşekkür et'}</button> : <span></span>}
+    </div>
+    {veliModu && <div className="rounded-2xl bg-white border border-slate-200 p-3"><button onClick={()=>setYaziAc(!yaziAc)} className="w-full text-left text-[13px] font-black text-slate-700">💬 Öğretmene yaz · {s.r.ogretmen} {yaziAc?'▴':'▾'}</button>
+      {y&&y.metin && <p className="text-[12px] text-slate-500 mt-1">Son mesajınız: “{y.metin}”</p>}
+      {yaziAc && <div className="mt-2 space-y-2"><textarea value={yazi} onChange={e=>setYazi(e.target.value)} rows={3} placeholder="Rapor hakkında sorunuz, görüşünüz ya da görüşme talebiniz…" className="w-full px-3 py-2 rounded-xl border border-slate-200 text-[13px]"></textarea>
+        <div className="flex flex-wrap gap-1.5">{['Görüşme yapmak isterim 🙏','Evde nasıl destek olabilirim?','Çok teşekkür ederiz 🌸'].map(h=>(<button key={h} onClick={()=>setYazi(h)} className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[11.5px] font-bold">{h}</button>))}</div>
+        <button disabled={!!yuk||!yazi.trim()} onClick={()=>yanitYaz(s,yazi,!!(y&&y.tesekkur))} className="w-full py-2 rounded-xl bg-indigo-600 text-white font-black text-[13px] disabled:opacity-50">{yuk==='y'?'⏳':'Gönder'}</button></div>}</div>}
+    <div className="rounded-2xl bg-gradient-to-br from-violet-50 to-indigo-50 border border-violet-200 p-3"><button onClick={()=>setSorAc(!sorAc)} className="w-full text-left text-[13px] font-black text-violet-900">🤖 Rapor asistanına sor {sorAc?'▴':'▾'}</button>
+      {!sorAc && <p className="text-[11.5px] text-violet-800/80 mt-1">“Evde nasıl destek olurum?”, “Hedefler ne anlama geliyor?” gibi sorular sorun.</p>}
+      {sorAc && <div className="mt-2 space-y-2">{sohbet.map((m,i)=>(<div key={i} className={'rounded-2xl px-3 py-2 text-[12.5px] leading-relaxed '+(m.k==='v'?'bg-indigo-600 text-white ml-8':'bg-white border border-violet-100 text-slate-700 mr-4')}>{m.t}</div>))}
+        {yuk==='s' && <p className="text-[12px] text-violet-700 font-bold">⏳ Yazıyor…</p>}
+        <div className="flex gap-1.5 flex-wrap">{(veliModu?['Evde nasıl destek olurum?','En güçlü yanı ne?','2. dönemde neye odaklanalım?']:['Neyi çok iyi yapıyorum?','Neye çalışmalıyım?']).map(h=>(<button key={h} onClick={()=>setSoru(h)} className="px-2.5 py-1 rounded-full bg-white border border-violet-200 text-violet-700 text-[11.5px] font-bold">{h}</button>))}</div>
+        <div className="flex gap-1.5"><input value={soru} onChange={e=>setSoru(e.target.value)} onKeyDown={e=>{ if(e.key==='Enter' && !yuk) sor(s); }} placeholder="Sorunuzu yazın…" className="flex-1 min-w-0 px-3 py-2 rounded-xl border border-violet-200 text-[13px]" /><button disabled={!!yuk||!soru.trim()} onClick={()=>sor(s)} className="px-4 rounded-xl bg-violet-600 text-white font-black text-[13px] disabled:opacity-50">Sor</button></div>
+        <p className="text-[10.5px] text-slate-400">Asistan yalnız bu rapora dayanır; ayrıntılar için öğretmenimizle görüşün.</p></div>}</div>
+  </div>); };
+/* Veli önizlemesi: fotoğraf ayrı belgeden gelir */
+const ZDrVeliOnizle = ({ db, ben, x }) => { const fd=useOkulDoc(db, zDrFotoAnah(ben.id, x.donem, x.ak)); return <ZDrOnizle html={zDrSayfaHtml(ben, x.r, (fd&&fd.foto)||'')} />; };
 
 const ZBildirimKutusu = ({ rol, onKapat, ilk }) => {
   const l=useZKutu(); const [ac,setAc]=useState(ilk||null); const [filtre,setFiltre]=useState('hepsi');
