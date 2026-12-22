@@ -1595,6 +1595,7 @@ const LoginScreen = ({ onLogin, openSettings, globalConfig, db, kayitliOgrencile
                     <button onClick={()=>{
                         let finalName = role === 'teacher' ? teacherName : name.trim();
                         if (finalName.length < 2) return alert('Lütfen geçerli bir isim girin!');
+                        if (!window.__zGlobHazir) return alert('Okul bilgileri henüz yükleniyor. İnternet bağlantınızı kontrol edip birkaç saniye sonra tekrar deneyin.'); /* v95 */
                         const _knorm = (x)=>String(x||'').replace(/[İIı]/g,'i').replace(/[Ğğ]/g,'g').replace(/[Üü]/g,'u').replace(/[Şş]/g,'s').replace(/[Öö]/g,'o').replace(/[Çç]/g,'c').toLowerCase().replace(/\s+/g,'').trim();
                         const dogruKod = globalConfig?.kurumKodu || 'değişim2026';
                         let kayitAd = finalName;
@@ -2701,7 +2702,7 @@ const OgretmenMerkezi = ({ db, user, apiKey, modelName }) => {
     { k:'yoklama', ad:'Yoklama', ikon:'fa-clipboard-user', grup:'sinif' },
     { k:'devamsizlik', ad:'Devamsızlık', ikon:'fa-calendar-xmark', grup:'sinif' },
     { k:'qr',      ad:'QR Katılım', ikon:'fa-qrcode', grup:'sinif' },
-    { k:'katilim', ad:'Katılım Takibi', ikon:'fa-user-check', grup:'sinif' },
+    ...(zTamYetki() ? [{ k:'katilim', ad:'Katılım Takibi', ikon:'fa-user-check', grup:'sinif' }] : []), /* v95: kimin girdiğini yalnız yönetici görür */
     { k:'dna',     ad:'Öğrenme DNA', ikon:'fa-dna', grup:'deger' },
     { k:'rozet',   ad:'Rozet & Sıralama', ikon:'fa-trophy', grup:'deger' },
     { k:'donemrapor', ad:'📘 Dönem Sonu Raporu', ikon:'fa-book-open-reader', grup:'deger' },
@@ -2859,7 +2860,7 @@ const OgretmenMerkezi = ({ db, user, apiKey, modelName }) => {
         {!yukleniyor && sekme==='kapi' && <ZKapi db={db} user={user} ogrenciler={ogrenciler} />}
         {!yukleniyor && sekme==='anket'   && <VeliAnketi db={db} duzenlenebilir={true} user={user} />}
         {!yukleniyor && sekme==='pano'    && <SinifPanosu db={db} duzenlenebilir={true} user={user} />}
-        {!yukleniyor && sekme==='katilim' && <KatilimTakip db={db} />}
+        {!yukleniyor && sekme==='katilim' && zTamYetki() && <KatilimTakip db={db} />}
         {!yukleniyor && sekme==='tekrar' && <TekrarHatirlatma db={db} user={user} />}
         {!yukleniyor && sekme==='kaynak' && <KaynakPaylas db={db} user={user} />}
         {!yukleniyor && sekme==='denemesonuc' && <ZBolumKalkani ad="Deneme Sonuçları"><ZDenemeMerkezi db={db} ogrenciler={ogrenciler} user={user} /></ZBolumKalkani>}
@@ -9689,7 +9690,7 @@ const ZYaziliYonetim = ({ db }) => {
     <p className="text-[10.5px] text-slate-400 mt-2">Notu girilmiş ders yoksa liste boş görünür.</p></div>);
 };
 
-const LOCAL_SURUM = 94;
+const LOCAL_SURUM = 95;
 /* v55: yeni sürüm dosyada görülünce kendiliğinden güncelle (yazı yazılmıyorsa; döngü korumalı) */
 function zOtoGuncelle(no){ try{ const k='zoto_'+no; if(sessionStorage.getItem(k)) return; const yap=()=>{ try{ const a=document.activeElement; if(a&&(/INPUT|TEXTAREA|SELECT/.test(a.tagName)||a.isContentEditable)) return false; if(window.ZKAYIT_SURUYOR) return false; sessionStorage.setItem(k,'1'); try{ toast('🔄 Yeni sürüm yükleniyor…','green'); }catch(e){} setTimeout(()=>{ try{ location.replace(location.pathname+'?v='+Date.now()+location.hash); }catch(e){ location.reload(); } },1200); return true; }catch(e){ return false; } };
   /* Çalışırken asla yenileme: yalnızca açılışın ilk 20 sn'sinde ya da uygulama arka plandan geri açılınca */
@@ -10464,9 +10465,10 @@ const ZEkler = ({ db, o, kim }) => {
 function zSubeUyar(kayit, ogr){ return !kayit || !kayit.sube || !!(ogr && ogr.sube && ogr.sube===kayit.sube); }
 function zSinifSubeleri(ogrenciler, sinif){ const l=[]; (ogrenciler||[]).forEach(o=>{ if(o && o.sinif===sinif && o.sube && l.indexOf(o.sube)<0) l.push(o.sube); }); return l.sort(); }
 /* Barış Öğretmen'in verdiği Anaokulu A şubesi listesi (13 Ekim 2026) — bir kez, kendiliğinden uygulanır */
-const ZSUBE_ANAOKULU_A=['Ayaz selim GÖGCE','Dolunay VURALGİL','Miray ULUSLAR','Miray ÇELİKGÜN','Kübra neva','Ramin İBRAHİM','Yamaç KOCA'];
+const ZSUBE_ANAOKULU_A=[]; /* v95: öğrenci adları kodda tutulmaz; liste okul veritabanındaki göç kaydından dolar */
+function zSubeListeDoldur(g){ try{ const k=g&&g.subeGoc_anaokulu_v1; if(!k || ZSUBE_ANAOKULU_A.length) return; [].concat(k.A||[],k.eslesmeyen||[]).forEach(n=>{ if(n && ZSUBE_ANAOKULU_A.indexOf(n)<0) ZSUBE_ANAOKULU_A.push(n); }); }catch(e){} }
 function zAdEslesir(kayitAd, listeAd){ const a=zNorm(kayitAd).replace(/\s+/g,' ').trim(), b=zNorm(listeAd).replace(/\s+/g,' ').trim(); if(!a||!b) return false; if(a===b) return true; const at=a.split(' '), bt=b.split(' '); return bt.every((t,i)=>at[i]===t) || bt.every(t=>at.indexOf(t)>=0); }
-async function zSubeGocu(db){ try{ if(!db||!window.FirebaseSDK) return; const {doc,getDoc,setDoc}=window.FirebaseSDK;
+async function zSubeGocu(db){ try{ if(!db||!window.FirebaseSDK||!ZSUBE_ANAOKULU_A.length) return; const {doc,getDoc,setDoc}=window.FirebaseSDK;
   const g=await getDoc(doc(db,'maas_config','k12_global')); if(g.exists() && g.data().subeGoc_anaokulu_v1) return;
   const sn=await getDoc(doc(db,'maas_config','k12_ogrenciler')); if(!sn.exists()) return; const liste=(sn.data().liste)||[];
   const anaMi=(s)=>/^ana ?(okulu|sinif)|okul ?oncesi/.test(zNorm(s));
@@ -12693,7 +12695,36 @@ const GunlukKarsilama = ({ db, user, rol, profil, onCikis }) => {
   );
 };
 
-const KatilimTakip = ({ db }) => {
+/* ============================================================================
+   v95 — 🛡️ GİRİŞ GÜVENLİĞİ (yalnız yönetici)
+   ============================================================================ */
+/* Girişteki ad eşleştirme kuralının aynısı: "Ayşe" ↔ "ayşe öğretmen" */
+function zOgretmenSatirlari(metin){ return String(metin||'').split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean).map(x=>{ const i=x.indexOf(':'); return i<1?null:{ad:x.slice(0,i).trim(), sifre:x.slice(i+1).trim()}; }).filter(Boolean); }
+function zOgretmenSatiri(ad, metin){ const n=x=>zNorm(x).replace(/\s+/g,''), c=x=>n(x).replace(/ogretmen|hocam|hoca|teacher/g,''); const l=zOgretmenSatirlari(metin), h=n(ad), hc=c(ad);
+  return l.find(s=>n(s.ad)===h) || l.find(s=>{ const k=c(s.ad); return (hc.length>=2&&k===hc)||(hc.length>=3&&k.length>=3&&(k.indexOf(hc)===0||hc.indexOf(k)===0)); }) || null; }
+function zOturumIzi(ad, sifre){ let a=5381, b=52711; const t=zNorm(ad)+'|'+sifre; for(let i=0;i<t.length;i++){ const k=t.charCodeAt(i); a=((a*33)^k)>>>0; b=((b*31)^k)>>>0; } return a.toString(36)+b.toString(36); }
+function zZayifSifre(s, hepsi){ const p=String(s.sifre||''), n=zNorm(p).replace(/\s+/g,''); if(p.length<6) return 'çok kısa'; if(/^\d+$/.test(p)) return 'yalnız rakam';
+  if(zNorm(s.ad).replace(/ogretmen|hocam|hoca|teacher/g,'').split(' ').some(k=>k.length>=3&&n.indexOf(k)>=0)) return 'adını içeriyor'; if(/123|abc|qwe|sifre|degisim|okul/.test(n)) return 'kolay tahmin edilir';
+  if(hepsi.filter(x=>x.sifre===p).length>1) return 'birden çok kişide aynı'; return ''; }
+const ZGuvenlikDurum = ({ db, globalConfig }) => (window.ZIRVE_admin===true ? <ZGuvenlikIc db={db} globalConfig={globalConfig} /> : null);
+const ZGuvenlikIc = ({ db, globalConfig }) => {
+  const gDoc=useOkulDoc(db,'k12_giris'); const g=globalConfig||{};
+  const l=zOgretmenSatirlari(g.ogretmenSifreleri); const zayif=l.map(s=>({ad:s.ad, neden:zZayifSifre(s,l)})).filter(x=>x.neden);
+  const kod=String(g.kurumKodu||'').trim(); const kodSorun=(!kod||zNorm(kod)==='degisim2026')?'İlk kurulumdaki kod hâlâ kullanılıyor; değiştirin.':(kod.length<6?'Kod çok kısa; en az 6 karakter yapın.':'');
+  const son7=Date.now()-7*86400000; const m={}; ((gDoc&&gDoc.liste)||[]).forEach(r=>{ if(!r||!r.durum||r.durum==='giriş'||(r.ts||0)<son7) return; const k=zNorm(r.ad)||'?'; const x=m[k]||(m[k]={ad:r.ad||'?',n:0,ts:0}); x.n++; x.ts=Math.max(x.ts,r.ts||0); });
+  const hatali=Object.keys(m).map(k=>m[k]).sort((a,b)=>b.n-a.n);
+  const Satir=({iyi,bas,children})=>(<div className={'rounded-xl px-3 py-2.5 border '+(iyi?'bg-emerald-50 border-emerald-200':'bg-amber-50 border-amber-200')}><p className={'text-[13px] font-black '+(iyi?'text-emerald-800':'text-amber-900')}>{iyi?'✅':'⚠️'} {bas}</p>{children}</div>);
+  return (<div className="space-y-2 mt-2">
+    <Satir iyi={!kodSorun} bas="Kurum giriş kodu">{kodSorun && <p className="text-[12px] text-amber-900 mt-0.5">{kodSorun} (Kişiler › Kurum giriş kodu)</p>}</Satir>
+    <Satir iyi={l.length>0&&!zayif.length} bas={!l.length?'Öğretmenlere kişisel şifre verilmemiş':zayif.length?(zayif.length+' öğretmenin şifresi zayıf'):'Öğretmen şifreleri'}>{zayif.length>0 && <div className="flex flex-wrap gap-1.5 mt-1.5">{zayif.map((x,i)=>(<span key={i} className="text-[11.5px] font-bold bg-white border border-amber-200 text-amber-900 rounded-full px-2 py-1">{x.ad} · {x.neden}</span>))}</div>}{zayif.length>0 && <p className="text-[11.5px] text-amber-900 mt-1.5">Kişiler › Öğretmenler & şifreler'den değiştirin. Değişince o öğretmenin açık oturumları kapanır.</p>}</Satir>
+    <Satir iyi={!hatali.length} bas={hatali.length?('Son 7 günde '+hatali.reduce((t,x)=>t+x.n,0)+' hatalı öğretmen girişi'):'Son 7 günde hatalı öğretmen girişi yok'}>{hatali.slice(0,8).map((x,i)=>(<p key={i} className="text-[12px] text-amber-900 mt-0.5"><b>{x.ad}</b> · {x.n} kez · {zOnce(x.ts)}</p>))}</Satir>
+    <p className="text-[11px] text-slate-400">🔒 Bu kartı ve Katılım Takibi'ni yalnız yönetici görür.</p>
+  </div>);
+};
+
+/* v95: yönetici değilse giriş kayıtları hiç okunmaz ve gösterilmez */
+const KatilimTakip = ({ db }) => (window.ZIRVE_admin===true ? <ZKatilimIc db={db} /> : null);
+const ZKatilimIc = ({ db }) => {
   const oDoc=useOkulDoc(db,"k12_ogrenciler"); const ogrenciler=(oDoc&&oDoc.liste)||[];
   const kDoc=useOkulDoc(db,"k12_katilim"); const kayitlar=(kDoc&&kDoc.kayitlar)||{};
   const gDoc=useOkulDoc(db,"k12_giris"); const giris=(gDoc&&gDoc.liste)||[];
@@ -13178,6 +13209,19 @@ const handleLogout = () => {
     }
 };
 
+/* v95: listeden çıkarılan ya da şifresi değişen öğretmenin açık kalmış oturumu kapanır */
+useEffect(() => {
+  try{
+    if(systemRole!=='teacher' || !k12User || window.ZIRVE_admin===true || adminAsli) return;
+    const metin=(globalConfig&&globalConfig.ogretmenSifreleri)||''; if(!window.__zGlobHazir || !String(metin).trim()) return;
+    const st=zOgretmenSatiri(k12User.name, metin); const iz=st?zOturumIzi(st.ad, st.sifre):'';
+    if(st && !k12User.iz){ const y={...k12User, iz}; setK12User(y); localStorage.setItem('k12_oturum', JSON.stringify(y)); return; }
+    if(st && k12User.iz===iz) return;
+    localStorage.removeItem('k12_oturum'); setSystemRole(null); setK12User(null);
+    setTimeout(()=>alert(st?'Şifreniz değiştiği için oturumunuz kapatıldı. Lütfen yeni şifrenizle tekrar giriş yapın.':'Öğretmen kaydınız bulunamadığı için oturum kapatıldı. Lütfen yöneticinize başvurun.'),200);
+  }catch(e){}
+}, [systemRole, k12User, globalConfig, adminAsli]);
+
 useEffect(() => { if(!db) return; const t=setTimeout(function(){ try{ zYildizArsivle(db); }catch(e){} }, 8000); return ()=>clearTimeout(t); }, [db]);
 
 useEffect(() => {
@@ -13292,8 +13336,10 @@ const confRef = window.FirebaseSDK.doc(db, "maas_config", "k12_global");
 const unsubConf = window.FirebaseSDK.onSnapshot(confRef, (docSnap) => {
     if (docSnap) { 
         const data = docSnap.data();
+        try{ if(data || !(docSnap.metadata && docSnap.metadata.fromCache)) window.__zGlobHazir=true; }catch(e){}
         if(data) {
             setGlobalConfig(data);
+            zSubeListeDoldur(data);
             try{ const _pk=String(data.paylasilanKey||''); const _arr=_pk.split(/[\s,;]+/).map(function(x){return x.trim();}).filter(function(x){return x.length>10;}); window.ZIRVE_PAYLASILAN_KEYS=_arr; window.ZIRVE_PAYLASILAN_KEY=_arr[0]||''; if(_arr.length){ var _own=''; try{_own=(localStorage.getItem('gemini_api_key')||'').trim();}catch(e2){} if(!_own || _own.length<10){ try{ setApiKey(_arr[Math.floor(Math.random()*_arr.length)]); }catch(e3){} } } }catch(e){}
             setAdminInputNews(data.news || "");
             setAdminInputPopup(data.popup || "");
@@ -14861,6 +14907,7 @@ const renderSharedUI = () => (
                                                 <div className="mt-3"><GirisKayitlari db={db} /></div>
                                             </div>
                                             </ZYKart>
+                                            <ZYKart ad="ozet" baslik="🛡️ Giriş güvenliği" alt="Zayıf şifreler, hatalı giriş denemeleri ve kurum kodu"><ZBolumKalkani ad="guvenlik" sessiz={true}><ZGuvenlikDurum db={db} globalConfig={globalConfig} /></ZBolumKalkani></ZYKart>
                                             <ZYKart ad="ozet" baslik="📊 Okulun durumu" alt="Canlı kullanım, katılım ve sistem testi">
                                             <div>
                                                 <SistemTest db={db} globalConfig={globalConfig} apiKey={apiKey} />
