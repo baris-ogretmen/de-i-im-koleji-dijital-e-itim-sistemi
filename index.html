@@ -2075,11 +2075,75 @@ const OKUL_DERSLER = ["Sınıf Öğretmenliği (Genel)","Türkçe","Matematik","
 
 function _fbSDK(){ return (typeof window!=='undefined' && window.FirebaseSDK) ? window.FirebaseSDK : null; }
 function okulRef(db, id){ return _fbSDK().doc(db, "maas_config", id); }
+/* ============================================================================
+   v96 — 💾 VERİ KORUMA: toplu kayıp engeli + otomatik günlük/aylık yedek + geri yükleme
+   Yedekler: k12_yedek_<bölme>__<belge> · bölme: g0–g6 (haftanın günü, 7 gün geriye), a01–a12 (ayın ilk yedeği), once (geri yüklemeden önceki hâl)
+   Döküm: k12_yedek_meta {slotlar:{<bölme>:{ts,kim,ogrenci,belge}}}
+   ============================================================================ */
+function zKorunanMi(id){ return ['k12_ogrenciler','k12_odevler','k12_teslim','k12_mesajlar','k12_yoklama','k12_randevu','k12_haftanin','k12_kutuphane','k12_kitapkurdu'].indexOf(id)>=0 || /^k12_(deneme|okuma)_/.test(id); }
+function zBoyYaz(id, n){ try{ (window.__zBoy=window.__zBoy||{})[id]=n; }catch(e){} }
+/* Liste bir anda çok küçülüyorsa (ör. veriler yüklenmeden kaydedilirse) durdurur; true = kaydedilebilir */
+async function zKayipKontrol(db, id, yeni){
+  const b=(window.__zBoy||{})[id]; if(b!==undefined && b-yeni<5) return true;
+  let d=null; try{ const sn=await _fbSDK().getDoc(okulRef(db,id)); d=sn.exists()?(sn.data()||{}):{}; }catch(e){ alert('Kaydedilmedi: internet bağlantısı kurulamadı. Verileriniz güvende, birazdan tekrar deneyin.'); return false; }
+  const eski=Array.isArray(d.liste)?d.liste.length:0; zBoyYaz(id,eski); const kayip=eski-yeni; if(kayip<5 || kayip<eski*0.4) return true;
+  if(!window.confirm('⚠️ DİKKAT: Bu işlem '+eski+' kayıttan '+kayip+' tanesini silecek.\n\nBunu bilerek yapmıyorsanız “Vazgeç / İptal”e basın; hiçbir şey silinmez.')) return false;
+  try{ await _fbSDK().setDoc(okulRef(db,zYedekId('once',id)), d); }catch(e){ alert('Yedek alınamadığı için silme yapılmadı. Tekrar deneyin.'); return false; }
+  return true;
+}
+const ZYEDEK_SABIT=['k12_ogrenciler','k12_global','k12_odevler','k12_teslim','k12_mesajlar','k12_yoklama','k12_pano','k12_pano_arsiv','k12_duyuru','k12_degerlendirme','k12_haftanin','k12_randevu','k12_ders','k12_oprog','k12_yemek','k12_yemek_ay','k12_servis','k12_etkinlik','k12_kulup','k12_tekrar','k12_kaynak','k12_mebkaynak','k12_defter','k12_rehberlik','k12_anket','k12_profil','k12_ani','k12_kutuphane','k12_kitapkurdu','k12_kitap','k12_hedef','k12_tatil','k12_yildizlar','k12_katilim','k12_giris','k12_raporlar','k12_quiz','k12_kapi_ayar','k12_acilis'];
+function zYedekId(slot, id){ return 'k12_yedek_'+slot+'__'+id; }
+function zYedekBelgeler(ogr){ const l=ZYEDEK_SABIT.slice(), ek=x=>{ if(l.indexOf(x)<0) l.push(x); };
+  (ogr||[]).forEach(o=>{ if(!o||!o.sinif) return; try{ ek(zOkumaAnah(o)); ek(zDenAnah(zSinifEtiket(o))); ek(zDrSinifAnah(o.sinif)); ek('k12_karne_'+ZKARNE_DONEM+'_'+zAnahtar(o.sinif)); ek('k12_yazili_'+zAnahtar(o.sinif)); }catch(e){} }); return l; }
+async function zBelgeOku(db, id){ const sn=await _fbSDK().getDoc(okulRef(db,id)); return sn.exists()?(sn.data()||{}):null; }
+async function zYedekKopyala(db, slot, idler, ilerle){ let n=0; for(let i=0;i<idler.length;i++){ if(ilerle) ilerle(i+1,idler.length); const d=await zBelgeOku(db,idler[i]); if(!d) continue; await _fbSDK().setDoc(okulRef(db,zYedekId(slot,idler[i])), d); n++; } return n; }
+async function zYedekAl(db, kim, zorla, ilerle){
+  const o=await zBelgeOku(db,'k12_ogrenciler'); const ogr=(o&&Array.isArray(o.liste))?o.liste:[]; if(!ogr.length) return {durum:'bos'};
+  const m=(await zBelgeOku(db,'k12_yedek_meta'))||{}, sl=m.slotlar||{}; const d=new Date(), g='g'+d.getDay(), a='a'+String(d.getMonth()+1).padStart(2,'0');
+  const son=Object.keys(sl).filter(k=>k!=='once').map(k=>sl[k]).filter(x=>x&&x.ts).sort((x,y)=>y.ts-x.ts)[0];
+  if(!zorla && son && new Date(son.ts).toDateString()===d.toDateString()) return {durum:'var'};
+  if(!zorla && son && son.ogrenci>=8 && ogr.length<son.ogrenci*0.6){ await _fbSDK().setDoc(okulRef(db,'k12_yedek_meta'),{uyari:{ts:Date.now(),eski:son.ogrenci,yeni:ogr.length}},{merge:true}); return {durum:'supheli'}; }
+  const idler=zYedekBelgeler(ogr); const n=await zYedekKopyala(db,g,idler,ilerle); const kay={ts:Date.now(), kim:kim||'', ogrenci:ogr.length, belge:n}; const w={[g]:kay};
+  const ay=sl[a]; if(!ay || new Date(ay.ts).getFullYear()!==d.getFullYear()){ await zYedekKopyala(db,a,idler,ilerle); w[a]=kay; }
+  await _fbSDK().setDoc(okulRef(db,'k12_yedek_meta'),{slotlar:w, uyari:null},{merge:true}); return {durum:'alindi', n}; }
+/* Öğretmen ya da yönetici uygulamayı açınca günde bir kez, sessizce */
+const ZYedekBekci = ({ db, ad }) => { useEffect(()=>{ if(!db) return; const t=setTimeout(async()=>{ const bugun=new Date().toDateString(); try{ if(localStorage.getItem('z_yedek_gun')===bugun) return; const r=await zYedekAl(db,ad); if(r.durum==='alindi'||r.durum==='var') localStorage.setItem('z_yedek_gun',bugun); }catch(e){} },15000); return ()=>clearTimeout(t); },[db]); return null; };
+const ZYEDEK_BOLUM=[['hepsi','📦 Tümü (şifre ve ayarlar hariç)',null],['ogr','🎓 Öğrenciler',['k12_ogrenciler']],['odev','📝 Ödev ve teslimler',['k12_odevler','k12_teslim','k12_tekrar']],['mesaj','💬 Mesajlar',['k12_mesajlar','k12_randevu']],['yok','✅ Yoklama',['k12_yoklama']],['pano','📢 Pano ve duyurular',['k12_pano','k12_duyuru']],['ayar','⚙️ Şifreler ve ayarlar',['k12_global']]];
+const ZYedekKarti = ({ db }) => (window.ZIRVE_admin===true ? <ZYedekIc db={db} /> : null);
+const ZYedekIc = ({ db }) => {
+  const m=useOkulDoc(db,'k12_yedek_meta')||{}; const sl=m.slotlar||{}; const [yuk,setYuk]=useState(''); const [ac,setAc]=useState(''); const [bol,setBol]=useState('hepsi');
+  const ilerle=(i,n)=>setYuk(i+' / '+n); const gunluk=Object.keys(sl).filter(k=>/^g/.test(k)&&sl[k]&&sl[k].ts).sort((x,y)=>sl[y].ts-sl[x].ts), aylik=Object.keys(sl).filter(k=>/^a/.test(k)&&sl[k]&&sl[k].ts).sort((x,y)=>sl[y].ts-sl[x].ts); const son=gunluk[0]&&sl[gunluk[0]];
+  let dosyaTs=0; try{ dosyaTs=Number(localStorage.getItem('z_yedek_dosya')||0); }catch(e){}
+  const calis=async f=>{ if(yuk) return; setYuk('…'); try{ await f(); }catch(e){ alert('İşlem tamamlanamadı: '+(e&&e.message||e)); } setYuk(''); };
+  const simdi=()=>calis(async()=>{ const r=await zYedekAl(db,'Yönetici',true,ilerle); if(r.durum==='bos') alert('Öğrenci listesi boş göründüğü için yedek alınmadı; eski yedekler korunuyor.'); else toast('💾 Yedek alındı ('+r.n+' bölüm)','green'); });
+  /* kaynak: async id => veri | null */
+  const uygula=async(kaynak,idler,etiket)=>{ const sec=ZYEDEK_BOLUM.find(b=>b[0]===bol); const l=sec[2]||idler.filter(x=>x!=='k12_global'); if(!window.confirm(etiket+' tarihli yedekten “'+sec[1]+'” geri yüklensin mi?\n\nO tarihten sonra yapılan değişiklikler yerine yedekteki hâl gelir. Şu anki hâl de ayrıca saklanır.')) return;
+    const hazir=[]; for(let i=0;i<l.length;i++){ ilerle(i+1,l.length); const v=await kaynak(l[i]); if(v) hazir.push([l[i],v]); } if(!hazir.length){ alert('Bu yedekte seçtiğiniz bölüm yok.'); return; }
+    await zYedekKopyala(db,'once',hazir.map(x=>x[0]),ilerle); await _fbSDK().setDoc(okulRef(db,'k12_yedek_meta'),{slotlar:{once:{ts:Date.now(),belge:hazir.length}}},{merge:true});
+    for(let i=0;i<hazir.length;i++){ ilerle(i+1,hazir.length); await _fbSDK().setDoc(okulRef(db,hazir[i][0]),hazir[i][1]); } toast('✅ '+hazir.length+' bölüm geri yüklendi','green'); setAc(''); };
+  const geri=k=>calis(async()=>{ const o=await zBelgeOku(db,zYedekId(k,'k12_ogrenciler')); await uygula(id=>zBelgeOku(db,zYedekId(k,id)), zYedekBelgeler(o&&o.liste), new Date(sl[k].ts).toLocaleString('tr-TR',{dateStyle:'long',timeStyle:'short'})); });
+  const indir=()=>calis(async()=>{ const o=await zBelgeOku(db,'k12_ogrenciler'); const idler=zYedekBelgeler(o&&o.liste), b={}; for(let i=0;i<idler.length;i++){ ilerle(i+1,idler.length); const v=await zBelgeOku(db,idler[i]); if(v) b[idler[i]]=v; }
+    const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify({tur:'okul-yedek',ts:Date.now(),belgeler:b})],{type:'application/json'})); a.download='Okul_Yedek_'+new Date().toISOString().slice(0,10)+'.json'; document.body.appendChild(a); a.click(); a.remove(); try{ localStorage.setItem('z_yedek_dosya',String(Date.now())); }catch(e){} toast('⬇️ Yedek dosyası indirildi','green'); });
+  const dosyadan=e=>{ const f=e.target.files&&e.target.files[0]; e.target.value=''; if(!f) return; calis(async()=>{ let j=null; try{ j=JSON.parse(await f.text()); }catch(x){} if(!j||j.tur!=='okul-yedek'||!j.belgeler){ alert('Bu dosya bir okul yedeği değil.'); return; } await uygula(async id=>j.belgeler[id]||null, Object.keys(j.belgeler).filter(k=>/^k12_/.test(k)), new Date(j.ts).toLocaleDateString('tr-TR',{dateStyle:'long'})); }); };
+  const Satir=k=>(<div key={k} className="rounded-xl border border-slate-200 bg-slate-50"><button onClick={()=>setAc(ac===k?'':k)} className="w-full flex items-center gap-2 px-3 py-2.5 text-left"><span className="flex-1"><b className="block text-[13px] text-slate-800">{new Date(sl[k].ts).toLocaleString('tr-TR',{day:'numeric',month:'long',weekday:'long',hour:'2-digit',minute:'2-digit'})}</b><span className="text-[11px] text-slate-500">{sl[k].ogrenci} öğrenci · {sl[k].belge} bölüm</span></span><span className="text-[12px] font-black text-indigo-600">{ac===k?'Kapat':'Geri yükle ›'}</span></button>
+    {ac===k && <div className="px-3 pb-3 flex gap-2"><select value={bol} onChange={e=>setBol(e.target.value)} className="flex-1 min-w-0 px-2 py-2 rounded-xl border border-slate-200 text-[12.5px] font-bold bg-white">{ZYEDEK_BOLUM.map(b=><option key={b[0]} value={b[0]}>{b[1]}</option>)}</select><button disabled={!!yuk} onClick={()=>geri(k)} className="px-4 rounded-xl bg-indigo-600 text-white font-black text-[12.5px] disabled:opacity-50">Yükle</button></div>}</div>);
+  return (<div className="space-y-2 mt-2">
+    {m.uyari && <p className="text-[12.5px] font-bold text-rose-800 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2.5">⚠️ Öğrenci sayısı {m.uyari.eski} iken {m.uyari.yeni} oldu. Eski yedekler korunuyor. Bu bilerek yapılmadıysa aşağıdan geri yükleyin; bilerek yapıldıysa “Şimdi yedekle”ye basın.</p>}
+    <p className={'text-[12.5px] font-bold rounded-xl px-3 py-2.5 '+(son?'bg-emerald-50 text-emerald-800':'bg-amber-50 text-amber-900')}>{son?('✅ Son yedek: '+zOnce(son.ts)+' · '+son.ogrenci+' öğrenci'):'Henüz yedek yok. İlk yedek birazdan kendiliğinden alınır.'}</p>
+    <div className="grid grid-cols-2 gap-2"><button disabled={!!yuk} onClick={simdi} className="py-2.5 rounded-xl bg-indigo-600 text-white font-black text-[12.5px] disabled:opacity-50">{yuk?('⏳ '+yuk):'💾 Şimdi yedekle'}</button><button disabled={!!yuk} onClick={indir} className="py-2.5 rounded-xl bg-slate-800 text-white font-black text-[12.5px] disabled:opacity-50">⬇️ Telefona indir</button></div>
+    <p className={'text-[11.5px] '+(Date.now()-dosyaTs>30*86400000?'text-amber-700 font-bold':'text-slate-500')}>{dosyaTs?('Telefona son indirme: '+zOnce(dosyaTs)+'. '):''}Ayda bir telefona indirin: sistemin dışında da bir kopyanız olur. Dosyada öğrenci ve veli bilgileri vardır, kimseyle paylaşmayın.</p>
+    {gunluk.length>0 && <p className="text-[12px] font-black text-slate-600 pt-1">Son 7 gün</p>}{gunluk.map(Satir)}
+    {aylik.length>0 && <p className="text-[12px] font-black text-slate-600 pt-1">Aylık yedekler</p>}{aylik.map(Satir)}
+    <label className="block text-center text-[12px] font-black text-slate-500 py-1 cursor-pointer">📂 İndirilmiş dosyadan geri yükle<input type="file" accept=".json,application/json" className="hidden" onChange={dosyadan} /></label>
+  </div>);
+};
 async function okulYaz(db, id, obj){
   try{
     if(!db || !_fbSDK()) { alert("Veritabanı hazır değil, birkaç saniye sonra tekrar deneyin."); return false; }
+    if(obj && Array.isArray(obj.liste) && zKorunanMi(id) && !(await zKayipKontrol(db, id, obj.liste.length))) return false; /* v96 */
     try{ await _fbSDK().setDoc(okulRef(db, id), { ...obj, guncelleme: Date.now() }, { merge:true }); }
     catch(e1){ /* v33: bağlantı anlık koptuysa 1.5 sn sonra bir kez daha dene */ if(/permission|izin/i.test(String(e1&&e1.message||''))) throw e1; await new Promise(function(r){ setTimeout(r,1500); }); await _fbSDK().setDoc(okulRef(db, id), { ...obj, guncelleme: Date.now() }, { merge:true }); }
+    if(obj && Array.isArray(obj.liste)) zBoyYaz(id, obj.liste.length);
     return true;
   }catch(e){ const m=String(e && e.message ? e.message : e); alert(/exceeds the maximum|too large|1048576/i.test(m) ? "Kaydedilemedi: dosya/fotoğraf çok büyük. Daha küçük bir fotoğraf deneyin." : (/offline|network|unavailable|failed to fetch/i.test(m) ? "Kaydedilemedi: internet bağlantısı yok gibi görünüyor. Bağlantıyı kontrol edip tekrar deneyin." : ("Kaydedilemedi: " + m))); return false; }
 }
@@ -2088,7 +2152,7 @@ function useOkulDoc(db, id){
   useEffect(()=>{
     if(!db || !_fbSDK()) return;
     let un = null;
-    try{ un = _fbSDK().onSnapshot(okulRef(db, id), (s)=>{ try{ setVeri((s && s.data) ? (s.data()||{}) : {}); }catch(_){ setVeri({}); } }); }
+    try{ un = _fbSDK().onSnapshot(okulRef(db, id), (s)=>{ try{ const _d=(s && s.data) ? (s.data()||{}) : {}; if(Array.isArray(_d.liste)) zBoyYaz(id,_d.liste.length); setVeri(_d); }catch(_){ setVeri({}); } }); }
     catch(e){ setVeri({}); }
     return ()=>{ try{ un && un(); }catch(_){} };
   }, [db, id]);
@@ -2814,6 +2878,7 @@ const OgretmenMerkezi = ({ db, user, apiKey, modelName }) => {
         {sekme==='ogrenci' && <BugunDerslerim db={db} user={user} />}
         <ZMedyaBekci db={db} />
         <ZSubeBekci db={db} />
+        <ZYedekBekci db={db} ad={user&&user.name} />
         <ZBildirimBekci db={db} rol="ogretmen" ad={user&&user.name} />
         <AiDurum db={db} user={user} rol="teacher" />
         <ZBolumKalkani ad="ust-serit" sessiz={true}>
@@ -9690,7 +9755,7 @@ const ZYaziliYonetim = ({ db }) => {
     <p className="text-[10.5px] text-slate-400 mt-2">Notu girilmiş ders yoksa liste boş görünür.</p></div>);
 };
 
-const LOCAL_SURUM = 95;
+const LOCAL_SURUM = 96;
 /* v55: yeni sürüm dosyada görülünce kendiliğinden güncelle (yazı yazılmıyorsa; döngü korumalı) */
 function zOtoGuncelle(no){ try{ const k='zoto_'+no; if(sessionStorage.getItem(k)) return; const yap=()=>{ try{ const a=document.activeElement; if(a&&(/INPUT|TEXTAREA|SELECT/.test(a.tagName)||a.isContentEditable)) return false; if(window.ZKAYIT_SURUYOR) return false; sessionStorage.setItem(k,'1'); try{ toast('🔄 Yeni sürüm yükleniyor…','green'); }catch(e){} setTimeout(()=>{ try{ location.replace(location.pathname+'?v='+Date.now()+location.hash); }catch(e){ location.reload(); } },1200); return true; }catch(e){ return false; } };
   /* Çalışırken asla yenileme: yalnızca açılışın ilk 20 sn'sinde ya da uygulama arka plandan geri açılınca */
@@ -14907,6 +14972,7 @@ const renderSharedUI = () => (
                                                 <div className="mt-3"><GirisKayitlari db={db} /></div>
                                             </div>
                                             </ZYKart>
+                                            <ZYKart ad="ozet" baslik="💾 Yedekler" alt="Her gün kendiliğinden alınır · 7 gün ve 12 ay geriye dönebilirsiniz"><ZBolumKalkani ad="yedek" sessiz={true}><ZYedekKarti db={db} /></ZBolumKalkani></ZYKart>
                                             <ZYKart ad="ozet" baslik="🛡️ Giriş güvenliği" alt="Zayıf şifreler, hatalı giriş denemeleri ve kurum kodu"><ZBolumKalkani ad="guvenlik" sessiz={true}><ZGuvenlikDurum db={db} globalConfig={globalConfig} /></ZBolumKalkani></ZYKart>
                                             <ZYKart ad="ozet" baslik="📊 Okulun durumu" alt="Canlı kullanım, katılım ve sistem testi">
                                             <div>
