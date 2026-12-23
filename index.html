@@ -43,12 +43,17 @@
 <meta property="og:image" content="https://baris-ogretmen.github.io/degisim-koleji/amblem.png">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"Değişim Koleji Okul Sistemi","alternateName":["Değişim Koleji","Değişim Koleji Ekosistemi"],"applicationCategory":"EducationalApplication","operatingSystem":"iOS, Android, Windows, macOS","inLanguage":"tr","url":"https://baris-ogretmen.github.io/de-i-im-koleji-dijital-e-itim-sistemi/","image":"https://baris-ogretmen.github.io/degisim-koleji/amblem.png","provider":{"@id":"https://degisimkoleji.com/#okul"}},{"@type":"School","@id":"https://degisimkoleji.com/#okul","name":"Değişim Koleji","url":"https://degisimkoleji.com/","logo":"https://baris-ogretmen.github.io/degisim-koleji/amblem.png","address":{"@type":"PostalAddress","addressLocality":"Beylikdüzü","addressRegion":"İstanbul","addressCountry":"TR"}}]}</script>
 
-<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.tailwindcss.com" onerror="var l=document.createElement('link');l.rel='stylesheet';l.href='lib/yedek-stil.css';document.head.appendChild(l);window.tailwind={}"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<!-- v100: açılış parçaları kendi depomuzdan (sürümü sabit); açılmazsa dış yedekten gelir -->
+<script src="lib/react.production.min.js"></script>
+<script>window.React||document.write('<script crossorigin src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"><\/script>')</script>
+<script src="lib/react-dom.production.min.js"></script>
+<script>window.ReactDOM||document.write('<script crossorigin src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"><\/script>')</script>
+<script src="lib/babel.min.js"></script>
+<script>window.Babel||document.write('<script crossorigin src="https://unpkg.com/@babel/standalone@8.1.9/babel.min.js"><\/script>')</script>
+<script src="lib/html2pdf.bundle.min.js"></script>
+<script>window.html2pdf||document.write('<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"><\/script>')</script>
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
@@ -9773,7 +9778,7 @@ const ZYaziliYonetim = ({ db }) => {
     <p className="text-[10.5px] text-slate-400 mt-2">Notu girilmiş ders yoksa liste boş görünür.</p></div>);
 };
 
-const LOCAL_SURUM = 99;
+const LOCAL_SURUM = 100;
 /* v55: yeni sürüm dosyada görülünce kendiliğinden güncelle (yazı yazılmıyorsa; döngü korumalı) */
 function zOtoGuncelle(no){ try{ const k='zoto_'+no; if(sessionStorage.getItem(k)) return; const yap=()=>{ try{ const a=document.activeElement; if(a&&(/INPUT|TEXTAREA|SELECT/.test(a.tagName)||a.isContentEditable)) return false; if(window.ZKAYIT_SURUYOR) return false; sessionStorage.setItem(k,'1'); try{ toast('🔄 Yeni sürüm yükleniyor…','green'); }catch(e){} setTimeout(()=>{ try{ location.replace(location.pathname+'?v='+Date.now()+location.hash); }catch(e){ location.reload(); } },1200); return true; }catch(e){ return false; } };
   /* Çalışırken asla yenileme: yalnızca açılışın ilk 20 sn'sinde ya da uygulama arka plandan geri açılınca */
