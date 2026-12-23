@@ -34,6 +34,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Değişim Koleji - Eğitim & Gelişim Ekosistemi</title>
+<meta name="robots" content="noindex, follow">
+<meta name="description" content="Değişim Koleji Ekosistemi: veli, öğrenci ve öğretmen girişi.">
+<meta property="og:title" content="Değişim Koleji Ekosistemi">
+<meta property="og:description" content="Veli, öğrenci ve öğretmen girişi">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://baris-ogretmen.github.io/degisim-koleji/amblem.png">
 
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -45,11 +51,11 @@
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
   import { getAuth, signInAnonymously, onAuthStateChanged, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
-  import { getFirestore, collection, onSnapshot, addDoc, doc, deleteDoc, updateDoc, setDoc, getDoc, arrayUnion, arrayRemove, serverTimestamp, increment, deleteField } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+  import { getFirestore, collection, onSnapshot, addDoc, doc, deleteDoc, updateDoc, setDoc, getDoc, arrayUnion, arrayRemove, serverTimestamp, increment, deleteField, runTransaction } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 
   window.FirebaseSDK = {
     initializeApp, getAuth, signInAnonymously, onAuthStateChanged, signInWithEmailAndPassword,
-    getFirestore, collection, onSnapshot, addDoc, doc, deleteDoc, updateDoc, setDoc, getDoc, arrayUnion, arrayRemove, serverTimestamp, increment, deleteField
+    getFirestore, collection, onSnapshot, addDoc, doc, deleteDoc, updateDoc, setDoc, getDoc, arrayUnion, arrayRemove, serverTimestamp, increment, deleteField, runTransaction
   };
   window.dispatchEvent(new Event('firebase-sdk-ready'));
 </script>
@@ -2879,6 +2885,7 @@ const OgretmenMerkezi = ({ db, user, apiKey, modelName }) => {
         <ZMedyaBekci db={db} />
         <ZSubeBekci db={db} />
         <ZYedekBekci db={db} ad={user&&user.name} />
+        <ZDefterKontrolEv db={db} ad={user&&user.name} />
         <ZBildirimBekci db={db} rol="ogretmen" ad={user&&user.name} />
         <AiDurum db={db} user={user} rol="teacher" />
         <ZBolumKalkani ad="ust-serit" sessiz={true}>
@@ -3390,6 +3397,7 @@ const TeslimTakip = ({ db, odevler, teslimler, ogrenciler }) => {
                   </div>
                   {t && t.mesaj && <div className="mt-1.5 ml-6 text-[13px] text-slate-700 bg-white border border-emerald-100 rounded-lg p-2 whitespace-pre-wrap"><span className="text-[10px] font-black text-emerald-600 uppercase mr-1">Cevabı:</span>{t.mesaj}</div>}
                   {t && t.resimVar && <div className="ml-6 mt-1"><TeslimResim db={db} teslimId={t.id} /></div>}
+                  {t && <div className="ml-6"><ZDefterKontrol db={db} t={t} odev={odev} /></div>}
                 </div>
               );
             })}
@@ -3663,7 +3671,8 @@ const OgrenciMerkezi = ({ db, user }) => {
   /* v44: Bugün kartı sayıları */
   const _omDoc = useOkulDoc(db, "k12_mesajlar");
   const _oOkunmayan = ben ? (((_omDoc&&_omDoc.liste)||[]).filter(m=>m && m.ogrenciId===ben.id && m.gonderen==='ogretmen' && m.kanal==='ogrenci' && !m.okVeli).length) : 0;
-  const _oBekleyen = benimOdevler.filter(o=>!yapilanIds.has(o.id)).length;
+  const _duzIds = new Set(teslimler.filter(t=>t && ben && t.ogrenciId===ben.id && t.geri && t.geri.durum==='duzelt').map(t=>t.odevId));
+  const _oBekleyen = benimOdevler.filter(o=>!yapilanIds.has(o.id) || _duzIds.has(o.id)).length;
   const _oUnutma = benimBilgiler.filter(o=>!yapilanIds.has(o.id)).length;
   const _opDoc = useOkulDoc(db, "k12_pano");
   const _oOzGor = useZOzetGor(ben&&ben.id);
@@ -3674,7 +3683,8 @@ const OgrenciMerkezi = ({ db, user }) => {
   const okudum = async (odev) => {
     if(!ben || yapilanIds.has(odev.id)) return;
     const kayit = { id:yeniId(), odevId:odev.id, ogrenciId:ben.id, ogrenciAd:ben.ad, durum:'okundu', mesaj:'👍 Okudum', resimVar:false, tarih:Date.now() };
-    const okT = await okulYaz(db, "k12_teslim", { liste:[kayit, ...teslimler] });
+    let _varMi=false; const okT = await zListeIsle(db, "k12_teslim", l=>{ _varMi=l.some(x=>x && x.odevId===odev.id && x.ogrenciId===ben.id); return _varMi?null:[kayit, ...l]; });
+    if(_varMi) toast('Bu ödev zaten gönderilmiş.','amber');
     if(okT){ toast('👍 Öğretmenine "okudum" bilgisi gitti.','green'); }
   };
   const yaptim = async (odev) => {
@@ -3684,12 +3694,12 @@ const OgrenciMerkezi = ({ db, user }) => {
     const foto = teslimResim[odev.id];
     if(cevap.length < 10 && !foto){ alert("Önce yaptığını yaz (birkaç kelime) VEYA ödevinin fotoğrafını ekle. Yapmadan gönderemezsin 🙂"); return; }
     const kayit = { id:yeniId(), odevId:odev.id, ogrenciId:ben.id, ogrenciAd:ben.ad, durum:'yapildi', mesaj:cevap, resimVar:!!foto, tarih:Date.now(), _b:1 };
-    const okT = await okulYaz(db, "k12_teslim", { liste:[kayit, ...teslimler] });
+    let _varMi=false; const okT = await zListeIsle(db, "k12_teslim", l=>{ _varMi=l.some(x=>x && x.odevId===odev.id && x.ogrenciId===ben.id); return _varMi?null:[kayit, ...l]; });
+    if(_varMi) toast('Bu ödev zaten gönderilmiş.','amber');
     if(okT) zPushOgretmene(db, odev.ekleyen, '✅ '+(ben.ad||'Öğrenci')+' ödevini teslim etti', (odev.ders||'')+(odev.konu?(' · '+odev.konu):''), 't'+kayit.id);
     if(okT && foto){ try{ await okulYaz(db, "k12_tres_"+kayit.id, { data: foto }); }catch(e){} setTeslimResim(p=>{ const y={...p}; delete y[odev.id]; return y; }); }
     if(okT){
-      const liste = ogrenciler.map(o=> o.id===ben.id ? zYildizEkle(o,10,'📝 Ödev tamamlandı'+(odev.ders?(': '+odev.ders):''),'','odev') : o);
-      await okulYaz(db, "k12_ogrenciler", { liste });
+      await zOgrGuncelle(db, ben.id, o=>zYildizEkle(o,10,'📝 Ödev tamamlandı'+(odev.ders?(': '+odev.ders):''),'','odev'));
       toast('🎉 Görev tamamlandı! +10 Yıldız kazandın.','green');
       try{ window.ZKUTLA && window.ZKUTLA(); }catch(e){}
     }
@@ -3811,12 +3821,13 @@ const OgrenciMerkezi = ({ db, user }) => {
                   <ZEkler db={db} o={o} kim={{ogr:ben, rol:'ogrenci'}} />
                   <ZGor db={db} kayit={o} ogr={ben} rol="ogrenci" />
                   {ben && !yapildi && o.bilgi && <button onClick={()=>okudum(o)} className="mt-3 w-full bg-sky-500 hover:bg-sky-600 text-white font-black py-2.5 rounded-xl text-sm">👍 Okudum</button>}
+                  {ben && !o.bilgi && <ZBolumKalkani ad="odevdefteri" sessiz={true}><ZOdevYap db={db} odev={o} ben={ben} teslim={teslimler.find(t=>t&&t.odevId===o.id&&t.ogrenciId===ben.id&&t.durum==='yapildi')} /></ZBolumKalkani>}
                   {ben && !yapildi && !o.bilgi && (() => {
                     const cevap = (mesajTaslak[o.id]||'');
                     const yeterli = cevap.trim().length >= 10;
                     return (
                     <div className="mt-3">
-                      <label className="block text-[11px] font-black text-orange-700 mb-1">✍️ Ödevini yaptıysan cevabını / ne yaptığını yaz (öğretmenin görecek). Yazmadan gönderemezsin:</label>
+                      <label className="block text-[11px] font-black text-orange-700 mb-1">✍️ Defterine ya da kitabına yaptıysan ne yaptığını yaz (öğretmenin görecek). Yazmadan gönderemezsin:</label>
                       <div className="flex flex-wrap gap-1.5 mb-1.5">{['📖 Kitaptaki ödevi yaptım.','📓 Defterime yaptım.','📚 Okumamı bitirdim.'].map(c=>(<button key={c} type="button" onClick={()=>setMesajTaslak({...mesajTaslak,[o.id]:(cevap.trim()?(cevap.trim()+' '):'')+c})} className="px-2.5 py-1 rounded-full bg-orange-50 text-orange-700 border border-orange-200 text-[11.5px] font-black">{c}</button>))}</div>
                       <textarea value={cevap} onChange={e=>setMesajTaslak({...mesajTaslak,[o.id]:e.target.value})} rows="2" placeholder="Örn: 5 kesir sorusunu çözdüm. Cevaplarım: 1/2, 3/4… veya kısaca ne yaptığını anlat." className="w-full px-3 py-2 rounded-lg border-2 border-orange-200 text-sm outline-none resize-y mb-2 focus:border-orange-400"></textarea>
                       <label className="flex items-center justify-center gap-2 w-full px-3 py-2 rounded-lg border-2 border-dashed border-orange-300 bg-orange-50 text-orange-700 text-[13px] font-bold cursor-pointer mb-2">
@@ -3831,7 +3842,7 @@ const OgrenciMerkezi = ({ db, user }) => {
                     </div>
                     );
                   })()}
-                  {yapildi && <p className="mt-2 text-emerald-600 font-black text-sm"><i className="fa-solid fa-circle-check mr-1"></i>{o.bilgi?'Okundu 👍':'Tamamlandı! Aferin 🎉'}</p>}
+                  {yapildi && !_duzIds.has(o.id) && <p className="mt-2 text-emerald-600 font-black text-sm"><i className="fa-solid fa-circle-check mr-1"></i>{o.bilgi?'Okundu 👍':'Tamamlandı! Aferin 🎉'}</p>}
                   {!ben && <p className="mt-2 text-[11px] text-slate-400">Teslim edebilmek için yukarıdan kaydını seç.</p>}
                 </div>
               );
@@ -3899,7 +3910,8 @@ const VeliMerkezi = ({ db, user }) => {
   /* v44: Bugün kartı sayıları */
   const _vmDoc = useOkulDoc(db, "k12_mesajlar"); const _vpDoc = useOkulDoc(db, "k12_pano");
   const _vOkunmayan = cocuk ? (((_vmDoc&&_vmDoc.liste)||[]).filter(m=>m && m.ogrenciId===cocuk.id && m.gonderen==='ogretmen' && m.kanal!=='ogrenci' && !m.okVeli).length) : 0;
-  const _vBekleyen = cocukOdevler.filter(o=>!cocukYapilanIds.has(o.id)).length;
+  const _vDuzIds = new Set(teslimler.filter(t=>t && cocuk && t.ogrenciId===cocuk.id && t.geri && t.geri.durum==='duzelt').map(t=>t.odevId));
+  const _vBekleyen = cocukOdevler.filter(o=>!cocukYapilanIds.has(o.id) || _vDuzIds.has(o.id)).length;
   const _vOzGor = useZOzetGor(cocuk?('v_'+cocuk.id):'');
   const _vOzYeni = cocuk ? (((_vpDoc&&_vpDoc.liste)||[]).filter(p=>zOzetMi(p) && (p.sinif===cocuk.sinif||p.sinif==='TÜM OKUL') && zSubeUyar(p,cocuk) && zAktifMi(p) && (Date.now()-(p.ts||0))<3*86400000 && !_vOzGor[p.id])) : [];
   const _vOzet = _vOzYeni.length;
@@ -4057,12 +4069,13 @@ const VeliMerkezi = ({ db, user }) => {
                         {o.tur==='birey' ? <span className="text-[10px] bg-violet-500 text-white font-black px-2 py-0.5 rounded-full">ÖZEL</span> : <span className="text-[10px] bg-rose-500 text-white font-black px-2 py-0.5 rounded-full">SINIF</span>}
                         <span className="text-xs font-black text-slate-600">{o.ders}{o.konu?` · ${o.konu}`:''}</span>
                     {o.ekleyen && <span className="text-[10px] bg-slate-100 text-slate-500 font-bold px-2 py-0.5 rounded-full"><i className="fa-solid fa-user-pen mr-1"></i>{o.ekleyen}</span>}
-                        <span className={`text-[10px] font-black ml-auto ${yapildi?'text-emerald-600':(o.bilgi?'text-sky-600':'text-orange-500')}`}>{o.bilgi?(yapildi?'👍 Çocuğunuz okudu':'📢 Bilgilendirme'):(yapildi?'✅ Yapıldı':((o.sonTeslim && o.sonTeslim<zYerelTarih())?'⌛ Teslim süresi geçti':(o.sonTeslim?('⏳ Son gün: '+o.sonTeslim.split('-').reverse().slice(0,2).join('.')):'⏳ Bekliyor')))}</span>
+                        <span className={`text-[10px] font-black ml-auto ${yapildi?'text-emerald-600':(o.bilgi?'text-sky-600':'text-orange-500')}`}>{o.bilgi?(yapildi?'👍 Çocuğunuz okudu':'📢 Bilgilendirme'):(yapildi?(_vDuzIds.has(o.id)?'🔁 Düzeltme bekliyor':'✅ Yapıldı'):((o.sonTeslim && o.sonTeslim<zYerelTarih())?'⌛ Teslim süresi geçti':(o.sonTeslim?('⏳ Son gün: '+o.sonTeslim.split('-').reverse().slice(0,2).join('.')):'⏳ Bekliyor')))}</span>
                       </div>
                       <p className="text-slate-700 text-sm whitespace-pre-wrap">{o.detay}</p>
                       <div className="mt-1"><ZYazdirBtn onClick={()=>zOdevYazdir(db,[o],{ad:cocuk.ad,sinif:cocuk.sinif})} /></div>
                       <ZEkler db={db} o={o} kim={{ogr:cocuk, rol:'veli'}} />
                       <ZGor db={db} kayit={o} ogr={cocuk} rol="veli" />
+                      {!o.bilgi && <ZDefterSonuc db={db} t={teslimler.find(t=>t&&t.odevId===o.id&&t.ogrenciId===cocuk.id&&t.durum==='yapildi')} odev={o} veli={true} />}
                     </div>
                   );
                 })}
@@ -8474,7 +8487,7 @@ const ZTeslimAkisi = ({ db, odevler, teslimler, ogrenciler }) => {
     <div className="space-y-2">{l.slice(0,say).map(t=>{ const o=om[t.odevId]; const y=(t.tarih||0)>son; return (<div key={t.id} className={'rounded-xl p-2.5 border '+(y?'bg-emerald-50 border-emerald-300':'bg-slate-50 border-slate-200')}>
       <div className="flex items-start gap-2"><span className="text-xl">{y?'🆕':'✅'}</span><div className="flex-1 min-w-0"><p className="text-[14px] font-black text-slate-800">{t.ogrenciAd} <span className="text-[12px] font-bold text-slate-400">{zOnceKisa(t.tarih)}</span></p><p className="text-[12px] font-bold text-slate-500 truncate">{o.ders}{o.konu?(' · '+o.konu):''} · {o.tur==='birey'?'özel':o.sinif}</p>
         {t.mesaj && <p className="text-[13.5px] text-slate-700 mt-1 whitespace-pre-wrap">{t.mesaj}</p>}
-        {t.resimVar && (acikFoto===t.id ? <TeslimResim db={db} teslimId={t.id} /> : <button onClick={()=>setAcikFoto(t.id)} className="mt-1 text-[12.5px] font-black text-sky-700">📷 Fotoğrafı gör</button>)}</div>
+        {t.resimVar && (acikFoto===t.id ? <TeslimResim db={db} teslimId={t.id} /> : <button onClick={()=>setAcikFoto(t.id)} className="mt-1 text-[12.5px] font-black text-sky-700">📷 Fotoğrafı gör</button>)}<ZDefterKontrol db={db} t={t} odev={o} /></div>
         <button disabled={!!verildi[t.id]} onClick={()=>yildiz(t)} className="shrink-0 bg-amber-400 text-amber-950 font-black text-[12px] px-2.5 py-1.5 rounded-lg disabled:opacity-50">{verildi[t.id]?'⭐ verildi':'⭐ +5'}</button></div>
     </div>); })}</div>
     {l.length>say && <button onClick={()=>setSay(say+15)} className="w-full mt-2 text-[13px] font-black text-emerald-700 py-2">▼ Daha fazla</button>}
@@ -9755,7 +9768,7 @@ const ZYaziliYonetim = ({ db }) => {
     <p className="text-[10.5px] text-slate-400 mt-2">Notu girilmiş ders yoksa liste boş görünür.</p></div>);
 };
 
-const LOCAL_SURUM = 96;
+const LOCAL_SURUM = 97;
 /* v55: yeni sürüm dosyada görülünce kendiliğinden güncelle (yazı yazılmıyorsa; döngü korumalı) */
 function zOtoGuncelle(no){ try{ const k='zoto_'+no; if(sessionStorage.getItem(k)) return; const yap=()=>{ try{ const a=document.activeElement; if(a&&(/INPUT|TEXTAREA|SELECT/.test(a.tagName)||a.isContentEditable)) return false; if(window.ZKAYIT_SURUYOR) return false; sessionStorage.setItem(k,'1'); try{ toast('🔄 Yeni sürüm yükleniyor…','green'); }catch(e){} setTimeout(()=>{ try{ location.replace(location.pathname+'?v='+Date.now()+location.hash); }catch(e){ location.reload(); } },1200); return true; }catch(e){ return false; } };
   /* Çalışırken asla yenileme: yalnızca açılışın ilk 20 sn'sinde ya da uygulama arka plandan geri açılınca */
@@ -10416,7 +10429,7 @@ async function zMedyaTemizle(db){ try{ if(!db||!window.FirebaseSDK) return; cons
   const ks=Object.keys(yap); if(ks.length>800) ks.sort((a,b)=>yap[a]-yap[b]).slice(0,ks.length-800).forEach(k=>{ delete yap[k]; });
   try{ localStorage.setItem('zmedya_temiz',JSON.stringify(yap)); }catch(e){}
 }catch(e){} }
-const ZMedyaBekci = ({ db }) => { useEffect(()=>{ if(!db) return; const t=setTimeout(()=>{ zMedyaTemizle(db); setTimeout(()=>{ try{ zMesajEkTemizle(db); }catch(e){} },15000); },20000); return ()=>clearTimeout(t); },[db]); return null; };
+const ZMedyaBekci = ({ db }) => { useEffect(()=>{ if(!db) return; const t=setTimeout(()=>{ zMedyaTemizle(db); setTimeout(()=>{ try{ zMesajEkTemizle(db); }catch(e){} },15000); setTimeout(()=>{ zDefterTemizle(db); },25000); },20000); return ()=>clearTimeout(t); },[db]); return null; };
 /* Yükleme durumu kartı: kaç parça yüklendi, kaç kaldı, sağlıklı gitti mi */
 const ZYuklemeKutu = ({ d, onKapat }) => {
   useEffect(()=>{ if(d && d.asama==='tamam'){ const t=setTimeout(()=>{ try{ onKapat&&onKapat(); }catch(e){} },9000); return ()=>clearTimeout(t); } },[d&&d.asama]);
@@ -10471,7 +10484,7 @@ const ZDosyaSec = ({ liste, setListe }) => {
     <p className="text-[12.5px] font-black text-sky-800">📎 Dosya ekle <span className="font-bold text-slate-500">(PDF, Word, sunum, Excel, ses, fotoğraf · dosya başına 20 MB)</span></p>
     {(liste||[]).length>0 && <div className="mt-1.5 space-y-1">{liste.map((f,i)=>(<div key={i} className="flex items-center gap-2 bg-white border border-sky-100 rounded-lg px-2 py-1.5"><span className="text-[18px]">{zDosyaIkon(f.type,f.name)}</span><span className="flex-1 min-w-0"><span className="block text-[12.5px] font-bold text-slate-700 truncate">{f.name}</span><span className="block text-[10.5px] text-slate-400">{zMbYaz(f.size)}</span></span><button type="button" onClick={()=>setListe(liste.filter((_,j)=>j!==i))} className="text-rose-500 font-black text-[12px] px-2">✕</button></div>))}</div>}
     {(liste||[]).length<ZDOSYA_ADET && <label className="mt-1.5 flex items-center justify-center gap-2 w-full bg-white border-2 border-dashed border-sky-300 text-sky-700 font-black text-[13px] py-2.5 rounded-xl cursor-pointer">📎 {(liste||[]).length?'Bir dosya daha ekle':'Dosya seç'}<input type="file" multiple className="hidden" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.txt,.rtf,.odt,.odp,.ods,.key,.pages,.numbers,.zip,.mp3,.m4a,.wav,.ogg,image/*,audio/*,application/pdf" onChange={e=>{ ekle(e.target.files); e.target.value=''; }} /></label>}
-    <p className="text-[10.5px] text-slate-400 mt-1">Google Drive'a gerek yok — dosya okul sistemine yüklenir, veli ve öğrenci “Aç / İndir” ile alır.</p>
+    <p className="text-[10.5px] text-slate-400 mt-1">Google Drive'a gerek yok — dosya okul sistemine yüklenir, veli ve öğrenci “Aç / İndir” ile alır. Ödeve PDF ya da fotoğraf eklerseniz öğrenci üzerine yazıp size geri gönderebilir.</p>
   </div>);
 };
 /* Öğretmen: çoklu bağlantı (en fazla 10) */
@@ -10521,6 +10534,164 @@ const ZEkler = ({ db, o, kim }) => {
     </div>
   </>);
 };
+/* ============================================================================
+   v97 — ✏️ ÖDEV DEFTERİ: öğrenci öğretmenin PDF'ini / fotoğrafını (ya da boş kâğıdı) ekranda yapar, gönderir;
+   öğretmen üzerinde kırmızı kalemle kontrol edip geri yollar, gerekirse “düzelt” der.
+   Teslim kaydı (k12_teslim): defter = sayfa sayısı · sayfaNo[] · geri {ts,kim,not,durum:'tamam'|'duzelt',sayfa:[sıra]}
+   Sayfalar: k12_tres_<teslim>_s<tekrar>_<sıra> (öğrenci) · k12_tres_<teslim>_k<tekrar>_<sıra> (öğretmenin kontrol ettiği)
+   ============================================================================ */
+const ZDEF_W=1400, ZDEF_MAX=20;
+function zPdfJs(){ if(window.pdfjsLib) return Promise.resolve(window.pdfjsLib); if(window.__zPdfSoz) return window.__zPdfSoz;
+  const yol='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  window.__zPdfSoz=new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=yol+'pdf.min.js'; s.onload=()=>{ try{ window.pdfjsLib.GlobalWorkerOptions.workerSrc=yol+'pdf.worker.min.js'; ok(window.pdfjsLib); }catch(e){ no(e); } }; s.onerror=()=>{ window.__zPdfSoz=null; no(new Error('PDF açıcı yüklenemedi, internet bağlantısını kontrol edin')); }; document.head.appendChild(s); }); return window.__zPdfSoz; }
+async function zPdfSayfalar(url, on){ const lib=await zPdfJs(); const veri=await (await fetch(url)).arrayBuffer(); const taban='https://unpkg.com/pdfjs-dist@3.11.174/';
+  const pdf=await lib.getDocument({data:veri, cMapUrl:taban+'cmaps/', cMapPacked:true, standardFontDataUrl:taban+'standard_fonts/', isEvalSupported:false}).promise; const l=[]; for(let i=1;i<=Math.min(pdf.numPages,60);i++) l.push({k:on+'p'+i, pdf:pdf, no:i}); return l; }
+function zPdfMi(d){ return /pdf/i.test((d&&d.mime)||'') || /\.pdf$/i.test((d&&d.ad)||''); }
+function zResimMi(d){ return /^image\/(jpe?g|png|webp|gif)/i.test((d&&d.mime)||'') || /\.(jpe?g|png|webp)$/i.test((d&&d.ad)||''); }
+function zDefterEkVar(o){ return zMedyaAktif(o) && ((o.resimVar && o.resimTur!=='video') || (o.dosyalar||[]).some(d=>zPdfMi(d)||zResimMi(d))); }
+/* Ödevin eklerinden sayfa listesi */
+async function zDefterKaynak(db, o, durum){ let l=[]; const eksik=[]; const kisalt=x=>{ if(x.length>=60) eksik.push('PDF çok uzun, ilk 60 sayfası açıldı'); return x; };
+  if(zMedyaAktif(o)){
+    if(o.resimVar && o.resimTur!=='video'){ try{ const r=await zBelgeOku(db,'k12_res_'+o.id); if(r&&r.data){ if((o.resimTur||r.tur)==='pdf'){ const u=zDataBlobUrl(r.data); try{ l=l.concat(kisalt(await zPdfSayfalar(u,'r'))); }finally{ URL.revokeObjectURL(u); } } else if((o.resimTur||r.tur)!=='video') l.push({k:'r', img:r.data}); } }catch(e){ eksik.push('Ödevin eki açılamadı'); } }
+    for(const d of (o.dosyalar||[])){ if(!d||!(zPdfMi(d)||zResimMi(d))) continue; try{ const u=await zVideoBirlestir(zVidOku(db), d.id, y=>durum&&durum('Dosya iniyor… %'+y)); if(zPdfMi(d)){ try{ l=l.concat(kisalt(await zPdfSayfalar(u,'d'+d.id))); }finally{ URL.revokeObjectURL(u); } } else l.push({k:'d'+d.id, img:u, blob:1}); }catch(e){ eksik.push('“'+(d.ad||'Dosya')+'” açılamadı'); } } }
+  if(eksik.length){ if(!l.length) throw new Error(eksik.join(' · ')+'. İnternetini kontrol edip tekrar dene.'); alert('⚠️ '+eksik.join('\n')); }
+  return l; }
+/* Teslim edilen sayfalar (kontrol: öğretmenin işaretlediği hâli varsa o gelir) */
+async function zDefterTeslim(db, t, kontrol){ const l=[]; const n=t.defter||0; const kon=(kontrol&&t.geri&&t.geri.sayfa)||[];
+  if(!n && t.resimVar){ const d=await zBelgeOku(db, kon.indexOf(0)>=0?zDefSayfaId(t,'k',0):('k12_tres_'+t.id)); if(d&&d.data) l.push({k:'t0', img:d.data}); return l; }
+  for(let i=0;i<n;i++){ const d=await zBelgeOku(db,zDefSayfaId(t,kon.indexOf(i)>=0?'k':'s',i)); if(!d||!d.data) throw new Error((i+1)+'. sayfa açılamadı'); l.push({k:'t'+i, img:d.data}); } return l; }
+/* Her gönderimin sayfaları ayrı belgede durur (tekrar no): yarım kalan gönderim eskisini bozmaz */
+function zDefSayfaId(t, harf, i){ return 'k12_tres_'+t.id+'_'+harf+(t.tekrar||0)+'_'+i; }
+/* Çizim: koordinatlar sayfa genişliğine oranlıdır, her ekranda aynı yere düşer */
+function zDefCiz(x, l, W){ (l||[]).forEach(c=>{ x.save();
+    if(c.t==='y'){ const fs=(c.b||0.03)*W; x.font='700 '+fs+'px system-ui,-apple-system,Arial,sans-serif'; x.fillStyle=c.r; x.textBaseline='top'; const en=Math.max(fs*3, W-c.x*W-fs*0.5); let y=c.y*W;
+      String(c.m).split('\n').forEach(par=>{ let sat=''; par.split(' ').forEach(k=>{ const d=sat?sat+' '+k:k; if(sat && x.measureText(d).width>en){ x.fillText(sat,c.x*W,y); y+=fs*1.25; sat=k; } else sat=d; }); x.fillText(sat,c.x*W,y); y+=fs*1.25; }); }
+    else { x.lineCap='round'; x.lineJoin='round'; x.lineWidth=c.w*W; x.strokeStyle=c.r||'#000'; if(c.t==='f') x.globalAlpha=0.35; if(c.t==='s') x.globalCompositeOperation='destination-out';
+      const p=c.p; x.beginPath(); x.moveTo(p[0]*W,p[1]*W); if(p.length===2) x.lineTo(p[0]*W+0.1,p[1]*W); for(let i=2;i<p.length-2;i+=2) x.quadraticCurveTo(p[i]*W,p[i+1]*W,(p[i]+p[i+2])/2*W,(p[i+1]+p[i+3])/2*W); if(p.length>2) x.lineTo(p[p.length-2]*W,p[p.length-1]*W); x.stroke(); }
+    x.restore(); }); }
+/* Sayfanın zeminini çizer → {c, oran} */
+async function zDefZemin(s){ const c=document.createElement('canvas'), W=ZDEF_W; const x=()=>{ const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); return g; };
+  if(s.pdf){ const pg=await s.pdf.getPage(s.no); const v0=pg.getViewport({scale:1}); const v=pg.getViewport({scale:W/v0.width}); c.width=W; c.height=Math.round(v.height); await pg.render({canvasContext:x(), viewport:v}).promise; }
+  else if(s.img){ const im=await new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>no(new Error('Görsel açılamadı')); i.src=s.img; }); c.width=W; c.height=Math.min(W*5,Math.max(40,Math.round(im.naturalHeight*W/im.naturalWidth))); x().drawImage(im,0,0,c.width,c.height); }
+  else { c.width=W; c.height=Math.round(W*1.414); const g=x(); g.strokeStyle='#cfe0f5'; g.lineWidth=2; const a=s.bos==='k'?56:84; g.beginPath(); for(let y=a*1.5;y<c.height;y+=a){ g.moveTo(0,y); g.lineTo(W,y); } if(s.bos==='k') for(let k=a;k<W;k+=a){ g.moveTo(k,0); g.lineTo(k,c.height); } g.stroke(); if(s.bos!=='k'){ g.strokeStyle='#f5b5b5'; g.beginPath(); g.moveTo(130,0); g.lineTo(130,c.height); g.stroke(); } }
+  return c; }
+async function zDefBirlestir(s, cizgi){ const z=await zDefZemin(s); const m=document.createElement('canvas'); m.width=z.width; m.height=z.height; zDefCiz(m.getContext('2d'),cizgi,ZDEF_W); z.getContext('2d').drawImage(m,0,0);
+  let en=1240, kal=0.74, d=''; for(let i=0;i<7;i++){ const o=document.createElement('canvas'); o.width=en; o.height=Math.round(z.height*en/z.width); const g=o.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,o.width,o.height); g.drawImage(z,0,0,o.width,o.height); d=o.toDataURL('image/jpeg',kal); if(d.length<880000) break; kal=Math.max(0.45,kal-0.1); en=Math.round(en*0.88); } z.width=m.width=1; return d; }
+function zDefTaslakOku(k){ try{ return (k&&JSON.parse(localStorage.getItem(k)||'null'))||null; }catch(e){ return null; } }
+function zDefTaslakYaz(k, v){ if(!k) return true; const y=()=>localStorage.setItem(k,JSON.stringify({...v,ts:Date.now()})); try{ y(); return true; }catch(e){ try{ const l=[]; for(let i=0;i<localStorage.length;i++){ const a=localStorage.key(i); if(/^zdefterk?_/.test(a)&&a!==k){ const z=zDefTaslakOku(a)||{}; if(z.gitti) l.push([z.ts||0,a]); } } l.sort((a,b)=>a[0]-b[0]).slice(0,8).forEach(a=>localStorage.removeItem(a[1])); y(); return true; }catch(x){ return false; } } }
+const ZDEF_RENK=[['#111827','Siyah'],['#1d4ed8','Mavi'],['#dc2626','Kırmızı'],['#15803d','Yeşil']];
+/* Tam ekran defter · mod: 'ogrenci' (yap) · 'ogretmen' (kontrol et) · 'bak' (yalnız gör) */
+const ZDefter = ({ baslik, alt, yukle, taslak, tIlk, tEk, ilkNot, mod, onGonder, onKapat }) => {
+  const ilk=useRef((tIlk!==undefined?tIlk:zDefTaslakOku(taslak))||{}); const bak=mod==='bak', ogrt=mod==='ogretmen';
+  const [sayfalar,setSayfalar]=useState(null); const [durum,setDurum]=useState('Sayfalar açılıyor…'); const [hata,setHata]=useState(''); const [no,setNo]=useState(0);
+  const [arac,setArac]=useState(bak?'el':'k'); const [renk,setRenk]=useState(ogrt?'#dc2626':'#1d4ed8'); const [kalin,setKalin]=useState(1); const [zum,setZum]=useState(1); const [yazi,setYaziS]=useState(null); const yaziR=useRef(null); const setYazi=y=>{ yaziR.current=y; setYaziS(y); }; const [damga,setDamga]=useState('✓');
+  const [son,setSon]=useState(false); const [not,setNot]=useState(ilk.current.not!==undefined?ilk.current.not:(ilkNot||'')); const [gonder,setGonder]=useState(''); const [,tik]=useState(0);
+  const ciz=useRef(ilk.current.c||{}); const ek=useRef(ilk.current.ek||[]); const kutu=useRef(null), kagit=useRef(null), zem=useRef(null), mur=useRef(null); const pt=useRef({}); const ptN=useRef({}); const aktif=useRef(null), kal=useRef(false), cift=useRef(null), dolu=useRef(false);
+  const s=sayfalar&&sayfalar[no]; const cz=k=>ciz.current[k]||[]; const isaretli=(sayfalar||[]).map((x,i)=>i).filter(i=>sayfalar[i].hep||cz(sayfalar[i].k).some(c=>c.t!=='s')); const yeniVar=(sayfalar||[]).some(x=>cz(x.k).length);
+  const sakla=(n)=>{ if(bak) return; const ok=zDefTaslakYaz(taslak,{...(tEk||{}),c:ciz.current,ek:ek.current,not:n!==undefined?n:not}); if(!ok && !dolu.current){ dolu.current=true; alert('⚠️ Bu cihazda yer kalmadı. Çizimler yalnız bu ekran açık kaldığı sürece durur; bitince hemen gönderin.'); } };
+  const ac=async()=>{ setHata(''); setSayfalar(null); try{ let l=await yukle(setDurum); if(!l.length) l=[{k:'b0',bos:'c'}]; setSayfalar(l.concat(ek.current)); }catch(e){ setHata((e&&e.message)||'Sayfalar açılamadı'); } };
+  const sayfaR=useRef(null); sayfaR.current=sayfalar;
+  useEffect(()=>{ ac(); const o=document.body.style.overflow; document.body.style.overflow='hidden'; const es=window.ZKAYIT_SURUYOR; if(!bak) window.ZKAYIT_SURUYOR=true; return ()=>{ document.body.style.overflow=o; if(!bak) window.ZKAYIT_SURUYOR=es||false; const g=[]; (sayfaR.current||[]).forEach(x=>{ if(x.pdf&&g.indexOf(x.pdf)<0) g.push(x.pdf); if(x.blob) try{ URL.revokeObjectURL(x.img); }catch(e){} }); g.forEach(p=>{ try{ p.destroy(); }catch(e){} }); [zem.current,mur.current].forEach(c=>{ if(c) c.width=1; }); }; },[]);
+  const murekkep=()=>{ const c=mur.current; if(!c||!s) return; const x=c.getContext('2d'); x.clearRect(0,0,c.width,c.height); zDefCiz(x,cz(s.k),ZDEF_W); if(aktif.current) zDefCiz(x,[aktif.current],ZDEF_W); };
+  const [hazir,setHazir]=useState('');
+  useEffect(()=>{ if(!s) return; let iptal=false; setHazir(''); (async()=>{ try{ const z=await zDefZemin(s); if(iptal||!zem.current) return; [zem.current,mur.current].forEach(c=>{ c.width=z.width; c.height=z.height; }); zem.current.getContext('2d').drawImage(z,0,0); z.width=1; murekkep(); if(kutu.current) kutu.current.scrollTop=0; setHazir(s.k); }catch(e){ if(!iptal) setHata('Bu sayfa açılamadı: '+((e&&e.message)||'')); } })(); return ()=>{ iptal=true; }; },[s&&s.k]);
+  const yer=e=>{ const r=mur.current.getBoundingClientRect(); const f=v=>Math.round(v*10000)/10000; return [f((e.clientX-r.left)/r.width), f((e.clientY-r.top)/r.width)]; };
+  const ekle=c=>{ ciz.current={...ciz.current,[s.k]:cz(s.k).concat([c])}; murekkep(); sakla(); tik(n=>n+1); };
+  const zumla=(z,cx,cy)=>{ const k=kutu.current, p=kagit.current; if(!k||!p) return; const y=Math.max(1,Math.min(4,z)); const es=p.offsetWidth/k.clientWidth; const r=k.getBoundingClientRect(); const ox=(cx===undefined?k.clientWidth/2:cx-r.left), oy=(cy===undefined?k.clientHeight/2:cy-r.top); const ux=(k.scrollLeft+ox)/es, uy=(k.scrollTop+oy)/es; p.style.width=(y*100)+'%'; k.scrollLeft=ux*y-ox; k.scrollTop=uy*y-oy; return y; };
+  const bas=e=>{ if(!s||hazir!==s.k) return; if(e.pointerType==='pen') kal.current=true; try{ mur.current.setPointerCapture(e.pointerId); }catch(x){} pt.current[e.pointerId]=[e.clientX,e.clientY]; const ids=Object.keys(pt.current);
+    if(ids.length===2){ aktif.current=null; murekkep(); const [a,b]=ids.map(i=>pt.current[i]); cift.current={d:Math.hypot(a[0]-b[0],a[1]-b[1])||1, z:kagit.current.offsetWidth/kutu.current.clientWidth, y:0}; return; }
+    if(ids.length>2) return; const surukle=arac==='el'||bak||(kal.current&&e.pointerType==='touch'); if(surukle) return; const p=yer(e);
+    if(arac==='y'||arac==='d'){ ptN.current={x:e.clientX,y:e.clientY,p}; return; }
+    const w=(arac==='s'?0.03:arac==='f'?0.022:0.0028)*[0.7,1,2][kalin]; aktif.current={t:arac, r:renk, w:Math.round(w*100000)/100000, p:p}; murekkep(); };
+  const surt=e=>{ const o=pt.current[e.pointerId]; if(!o) return; const yn=[e.clientX,e.clientY]; pt.current[e.pointerId]=yn; const ids=Object.keys(pt.current);
+    if(ids.length===2&&cift.current){ const [a,b]=ids.map(i=>pt.current[i]); const d=Math.hypot(a[0]-b[0],a[1]-b[1]); kutu.current.scrollLeft-=(yn[0]-o[0])/2; kutu.current.scrollTop-=(yn[1]-o[1])/2; cift.current.y=zumla(cift.current.z*d/cift.current.d,(a[0]+b[0])/2,(a[1]+b[1])/2); return; }
+    if(aktif.current){ const l=(e.nativeEvent&&e.nativeEvent.getCoalescedEvents)?e.nativeEvent.getCoalescedEvents():[]; const q=aktif.current.p; (l.length?l:[e]).forEach(v=>{ const p=yer(v); if(Math.hypot(p[0]-q[q.length-2],p[1]-q[q.length-1])>0.0012) q.push(p[0],p[1]); }); if(!aktif.current.raf){ aktif.current.raf=1; requestAnimationFrame(()=>{ if(aktif.current) aktif.current.raf=0; murekkep(); }); } return; }
+    if((arac==='y'||arac==='d')&&!(kal.current&&e.pointerType==='touch')&&!bak) return; kutu.current.scrollLeft-=yn[0]-o[0]; kutu.current.scrollTop-=yn[1]-o[1]; };
+  const birak=e=>{ if(!pt.current[e.pointerId]) return; delete pt.current[e.pointerId]; if(cift.current){ if(!Object.keys(pt.current).length){ if(cift.current.y) setZum(cift.current.y); cift.current=null; } return; }
+    if(aktif.current){ const a=aktif.current; aktif.current=null; if(e.type==='pointercancel'){ murekkep(); return; } delete a.raf; ekle(a); return; }
+    const n=ptN.current; ptN.current={}; if(yaziR.current){ yaziTamam(); return; } if(!n.p||e.type==='pointercancel'||Math.hypot(e.clientX-n.x,e.clientY-n.y)>14) return;
+    if(arac==='d'){ ekle({t:'y',x:n.p[0]-0.03,y:n.p[1]-0.035,m:damga,r:damga==='✗'?'#dc2626':(damga==='✓'?'#15803d':renk),b:0.065}); return; }
+    const l=cz(s.k); let i=-1; l.forEach((c,j)=>{ if(c.t==='y' && n.p[1]>=c.y-0.01 && n.p[1]<=c.y+(c.b||0.03)*1.3*String(c.m).split('\n').length+0.01 && n.p[0]>=c.x-0.01 && n.p[0]<=c.x+Math.max(0.08,String(c.m).length*(c.b||0.03)*0.6)) i=j; });
+    setYazi(i>=0?{k:s.k,i,m:l[i].m,x:l[i].x,y:l[i].y}:{k:s.k,i:-1,m:'',x:n.p[0],y:Math.max(0,n.p[1]-0.018)}); };
+  const yaziTamam=()=>{ const y=yaziR.current; if(!y) return; setYazi(null); const m=y.m.trim(); const l=cz(y.k).slice(); if(y.i>=0&&l[y.i]&&l[y.i].t==='y'){ if(m) l[y.i]={...l[y.i],m}; else l.splice(y.i,1); } else if(m) l.push({t:'y',x:y.x,y:y.y,m,r:renk,b:[0.024,0.03,0.042][kalin]}); else return; ciz.current={...ciz.current,[y.k]:l}; murekkep(); sakla(); tik(n=>n+1); };
+  const git=n=>{ yaziTamam(); setNo(n); };
+  const geriAl=()=>{ if(yaziR.current){ setYazi(null); return; } ciz.current={...ciz.current,[s.k]:cz(s.k).slice(0,-1)}; murekkep(); sakla(); tik(n=>n+1); };
+  const bosEkle=t=>{ yaziTamam(); const y={k:'b'+yeniId(),bos:t}; ek.current=ek.current.concat([y]); setSayfalar(sayfalar.concat([y])); setNo(sayfalar.length); sakla(); };
+  const yolla=async(d)=>{ if(gonder) return; const l=isaretli; if(!ogrt&&(!l.length||!yeniVar)){ alert('Henüz yeni bir şey yazmadın. Önce ödevini yap 🙂'); return; } if(l.length>ZDEF_MAX){ alert('Tek seferde en fazla '+ZDEF_MAX+' sayfa gönderilebilir.'); return; }
+    setGonder('Hazırlanıyor…'); try{ const c=[]; for(let i=0;i<l.length;i++){ setGonder('Sayfa hazırlanıyor '+(i+1)+' / '+l.length); c.push({sira:l[i], no:l[i]+1, data:await zDefBirlestir(sayfalar[l[i]],cz(sayfalar[l[i]].k))}); }
+      const ok=await onGonder(c,not.trim(),d,setGonder); if(ok){ if(ogrt){ try{ localStorage.removeItem(taslak); }catch(e){} } else zDefTaslakYaz(taslak,{...(tEk||{}),c:ciz.current,ek:ek.current,not:'',gitti:true}); return onKapat(); } }catch(e){ alert('Gönderilemedi: '+((e&&e.message)||'internet bağlantısını kontrol edin')+'\n\nYaptıkların duruyor, birazdan tekrar dene.'); } setGonder(''); };
+  const kapat=()=>{ if(gonder) return; yaziTamam(); onKapat(); };
+  const Ar=(k,i,t)=>(<button key={k} onClick={()=>{ yaziTamam(); setArac(k); const fr=['#facc15','#4ade80','#f472b6'].indexOf(renk)>=0; if(k==='f'&&!fr) setRenk('#facc15'); if((k==='k'||k==='y')&&fr) setRenk(ogrt?'#dc2626':'#1d4ed8'); }} aria-label={t} className={'flex flex-col items-center justify-center min-w-[50px] h-[50px] rounded-xl font-black '+(arac===k?'bg-indigo-600 text-white':'bg-slate-100 text-slate-700')}><span className="text-[18px] leading-none">{i}</span><span className="text-[10.5px] mt-0.5">{t}</span></button>);
+  return ReactDOM.createPortal(<div className="fixed inset-0 bg-slate-200 flex flex-col" style={{zIndex:2147483000,userSelect:'none',WebkitUserSelect:'none',WebkitTouchCallout:'none',paddingTop:'env(safe-area-inset-top)'}}>
+    <div className="bg-white shadow px-3 py-2 flex items-center gap-2"><button onClick={kapat} className="w-11 h-11 rounded-xl bg-slate-100 font-black text-slate-600 shrink-0" aria-label="Kapat">✕</button><div className="flex-1 min-w-0"><p className="font-black text-[14.5px] text-slate-800 truncate">{baslik}</p><p className="text-[11.5px] font-bold text-slate-500 truncate">{alt}</p></div>
+      {!bak && sayfalar && <button onClick={()=>{ yaziTamam(); setSon(true); }} className="shrink-0 h-11 px-4 rounded-xl bg-emerald-600 text-white font-black text-[14px]">{ogrt?'Bitir ›':'Gönder ›'}</button>}</div>
+    {yazi && <div className="flex gap-2 items-end bg-indigo-50 px-3 py-2"><textarea autoFocus rows="2" value={yazi.m} onChange={e=>setYazi({...yazi,m:e.target.value})} placeholder="Cevabını yaz…" className="flex-1 min-w-0 px-3 py-2 rounded-xl border-2 border-indigo-300 text-[16px] outline-none" style={{userSelect:'text',WebkitUserSelect:'text'}}></textarea><button onClick={yaziTamam} className="h-12 px-4 rounded-xl bg-indigo-600 text-white font-black">Tamam</button></div>}
+    {hata ? <div className="flex-1 flex flex-col items-center justify-center p-6 text-center gap-3"><p className="font-black text-rose-700">⚠️ {hata}</p><button onClick={ac} className="px-5 py-3 rounded-xl bg-indigo-600 text-white font-black">Tekrar dene</button></div>
+     : !sayfalar ? <div className="flex-1 flex items-center justify-center font-black text-slate-500">⏳ {durum}</div>
+     : <div ref={kutu} className="flex-1 overflow-auto relative" style={{overscrollBehavior:'contain'}}><div ref={kagit} className="relative mx-auto bg-white shadow-lg" style={{width:(zum*100)+'%'}}><canvas ref={zem} className="block w-full"></canvas><canvas ref={mur} data-defter="1" onPointerDown={bas} onPointerMove={surt} onPointerUp={birak} onPointerCancel={birak} className="absolute inset-0 w-full h-full" style={{touchAction:'none'}}></canvas></div>{s&&hazir!==s.k && <p className="absolute inset-x-0 top-10 text-center font-black text-slate-500">⏳ Sayfa açılıyor…</p>}</div>}
+    {sayfalar && !hata && <div className="bg-white shadow-[0_-4px_16px_rgba(0,0,0,.08)] px-2 pt-2" style={{paddingBottom:'calc(8px + env(safe-area-inset-bottom))'}}>
+      <>
+      {!bak && <div className="flex gap-1.5 overflow-x-auto pb-1.5">{Ar('k','✏️','Kalem')}{Ar('y','⌨️','Yazı')}{Ar('f','🖍️','Fosforlu')}{Ar('s','🧽','Silgi')}{ogrt&&Ar('d',damga,'Damga')}{Ar('el','✋','Kaydır')}<button onClick={geriAl} disabled={!yazi&&(!s||!cz(s.k).length)} className="flex flex-col items-center justify-center min-w-[50px] h-[50px] rounded-xl font-black bg-slate-100 text-slate-700 disabled:opacity-40"><span className="text-[18px] leading-none">↩️</span><span className="text-[10.5px] mt-0.5">Geri al</span></button></div>}
+      {!bak && arac==='d' && <div className="flex gap-1.5 pb-1.5">{['✓','✗','⭐','👏','❓'].map(d=><button key={d} onClick={()=>setDamga(d)} className={'w-11 h-10 rounded-xl text-[19px] font-black '+(damga===d?'bg-indigo-100 ring-2 ring-indigo-500':'bg-slate-50')}>{d}</button>)}</div>}
+      {!bak && arac!=='d' && arac!=='el' && <div className="flex items-center gap-2 pb-1.5">{arac!=='s' && (arac==='f'?[['#facc15','Sarı'],['#4ade80','Yeşil'],['#f472b6','Pembe']]:ZDEF_RENK).map(r=><button key={r[0]} aria-label={r[1]} onClick={()=>setRenk(r[0])} className={'w-9 h-9 rounded-full border-4 '+(renk===r[0]?'border-indigo-300 scale-110':'border-white')} style={{background:r[0],boxShadow:'0 1px 4px rgba(0,0,0,.3)'}}></button>)}<span className="ml-auto flex gap-1">{['İnce','Orta','Kalın'].map((t,i)=><button key={t} onClick={()=>setKalin(i)} className={'px-2.5 h-9 rounded-lg text-[12px] font-black '+(kalin===i?'bg-slate-800 text-white':'bg-slate-100 text-slate-600')}>{t}</button>)}</span></div>}
+      <div className="flex items-center gap-1.5"><button onClick={()=>git(no-1)} disabled={no===0} className="h-10 px-3 rounded-xl bg-slate-100 font-black disabled:opacity-30" aria-label="Önceki sayfa">‹</button><span className="text-[12.5px] font-black text-slate-700 whitespace-nowrap">Sayfa {no+1} / {sayfalar.length}</span><button onClick={()=>git(no+1)} disabled={no>=sayfalar.length-1} className="h-10 px-3 rounded-xl bg-slate-100 font-black disabled:opacity-30" aria-label="Sonraki sayfa">›</button>
+        <span className="ml-auto flex gap-1"><button onClick={()=>setZum(zumla(zum-0.5)||1)} disabled={zum<=1} aria-label="Uzaklaştır" className="w-10 h-10 rounded-xl bg-slate-100 font-black disabled:opacity-30">➖</button><button onClick={()=>setZum(zumla(zum+0.5)||1)} disabled={zum>=4} aria-label="Yakınlaştır" className="w-10 h-10 rounded-xl bg-slate-100 font-black disabled:opacity-30">➕</button></span>
+        {mod==='ogrenci' && <select value="" onChange={e=>{ if(e.target.value) bosEkle(e.target.value); }} className="h-10 w-[92px] rounded-xl bg-indigo-50 text-indigo-700 font-black text-[12px] px-1"><option value="">+ Kâğıt</option><option value="c">Çizgili kâğıt</option><option value="k">Kareli kâğıt</option></select>}</div></>
+    </div>}
+    {son && <div className="absolute inset-0 bg-black/50 flex items-end sm:items-center justify-center p-3" style={{zIndex:5}}><div className="bg-white rounded-3xl p-5 w-full max-w-md">
+      <p className="font-black text-[18px] text-slate-800">{ogrt?'Kontrolü bitir':'Öğretmenine gönder'}</p><p className="text-[13px] text-slate-500 font-bold mt-1 mb-3">{isaretli.length?((ogrt?'İşaretlediğiniz sayfalar: ':'Gönderilecek sayfalar: ')+isaretli.map(i=>i+1).join(', ')):(ogrt?'Sayfaya işaret koymadınız; yalnız notunuz gider.':'Henüz hiçbir sayfaya bir şey yazmadın.')}</p>
+      <textarea rows="3" value={not} onChange={e=>{ setNot(e.target.value); sakla(e.target.value); }} placeholder={ogrt?'Öğrenciye notunuz (isteğe bağlı)':'Öğretmenine not (isteğe bağlı)'} className="w-full px-3 py-2 rounded-xl border-2 border-slate-200 text-[16px] outline-none" style={{userSelect:'text',WebkitUserSelect:'text'}}></textarea>
+      {gonder ? <p className="mt-3 py-3 rounded-xl bg-indigo-50 text-indigo-800 text-center font-black text-[14px]">⏳ {gonder}</p> : <div className="mt-3 space-y-2">{ogrt ? <><button onClick={()=>yolla('tamam')} className="w-full py-3 rounded-xl bg-emerald-600 text-white font-black">✅ Kontrol ettim, gönder</button><button onClick={()=>yolla('duzelt')} className="w-full py-3 rounded-xl bg-amber-400 text-amber-950 font-black">🔁 Düzeltip tekrar göndersin</button></> : <button onClick={()=>yolla('')} disabled={!isaretli.length||!yeniVar} className="w-full py-3 rounded-xl bg-emerald-600 text-white font-black disabled:opacity-40">📤 Gönder</button>}<button onClick={()=>setSon(false)} className="w-full py-2.5 rounded-xl bg-slate-100 text-slate-600 font-black">{ogrt?'Geri dön':'Ödevime dön'}</button></div>}
+    </div></div>}
+  </div>, document.body);
+};
+async function zDefterSayfaYaz(db, t, harf, l, durum){ for(let i=0;i<l.length;i++){ durum&&durum('Gönderiliyor '+(i+1)+' / '+l.length); await zSureli(_fbSDK().setDoc(okulRef(db,zDefSayfaId(t,harf,harf==='s'?i:l[i].sira)),{data:l[i].data,guncelleme:Date.now()}),45000); } return true; }
+async function zDefSayfaSil(db, t){ try{ const {deleteDoc}=_fbSDK(); const n=Math.max(t.defter||0,1); for(let i=0;i<n;i++) for(const h of ['s','k']) await deleteDoc(okulRef(db,zDefSayfaId(t,h,i))); }catch(e){} }
+/* Yer dolmasın: kontrol edilen teslimin sayfaları 30 gün, kontrol edilmeyeninki 120 gün sonra kalkar; kayıt, not ve yıldız kalır */
+async function zDefterTemizle(db){ try{ const sn=await zBelgeOku(db,'k12_teslim'); const g=86400000, simdi=Date.now(); const l=((sn&&sn.liste)||[]).filter(t=>t&&(t.defter>0||(t.geri&&(t.geri.sayfa||[]).length))&&((t.geri&&t.geri.durum==='tamam')?(t.geri.ts||simdi)<simdi-30*g:Math.max(t.tarih||simdi,(t.geri&&t.geri.ts)||0)<simdi-120*g)).slice(0,10); if(!l.length) return;
+  const m={}; l.forEach(t=>{ m[t.id]=t.tarih; }); const f=_fbSDK(); if(!f.deleteDoc) return; const ok=await zListeIsle(db,'k12_teslim',q=>q.map(x=>x&&m[x.id]!==undefined&&m[x.id]===x.tarih?{...x,defter:0,defterBitti:true,geri:x.geri?{...x.geri,sayfa:[]}:null}:x)); if(!ok) return; for(const t of l) await zDefSayfaSil(db,t); }catch(e){} }
+/* Öğrenci: “Ekranda yap” düğmesi ve sonrası
+   Düzeltmede: çizimler bu cihazdaysa ödevin aslı + çizimler açılır; değilse (başka cihaz, fotoğraflı teslim) gönderilen sayfalar açılır, hiçbir sayfa kaybolmaz */
+const ZOdevYap = ({ db, odev, ben, teslim }) => {
+  const [ac,setAc]=useState(null); const [foto,setFoto]=useState(''); if(!ben||odev.bilgi) return null; const t=teslim, g=t&&t.geri; const duz=g&&g.durum==='duzelt'; const key='zdefter_'+odev.id+'_'+ben.id; const ekVar=zDefterEkVar(odev); const tas=zDefTaslakOku(key);
+  const baslat=()=>{ let d=zDefTaslakOku(key); const v=t?(t.tekrar||0):-1; const usteYaz=!!t && (!d || !t.defter || d.src==='t' || !Object.keys(d.c||{}).length || d.gv!==(d.gitti?v:v+1)); if(usteYaz && !(d&&d.src==='t'&&d.v===v&&!d.gitti)) d={}; setAc({t, usteYaz, ilk:d||{}, ek:usteYaz?{src:'t',v}:{gv:v+1}}); };
+  const kaynak=async(d)=>{ if(!ac.usteYaz) return await zDefterKaynak(db,odev,d); const l=(await zDefterTeslim(db,ac.t,false)).map(x=>({...x,hep:true})); let a=[]; try{ a=await zDefterKaynak(db,odev,d); }catch(e){ if(!l.length) throw e; } return l.concat(a); };
+  const gonder=async(l,not,_d,durum)=>{ const tz=await zTazeListe(db,'k12_teslim'); if(!tz) return false; const eski=tz.find(x=>x&&x.odevId===odev.id&&x.ogrenciId===ben.id&&x.durum==='yapildi'); const bas=(ac&&ac.t)||t; if(eski&&(!bas||(bas.tekrar||0)!==(eski.tekrar||0)||!eski.geri)){ alert('Bu ödev başka bir cihazdan zaten gönderilmiş.'); return false; }
+    const kayit={...(eski||{}), id:eski?eski.id:yeniId(), odevId:odev.id, ogrenciId:ben.id, ogrenciAd:ben.ad, durum:'yapildi', mesaj:not||(eski&&eski.mesaj)||'', resimVar:!!(eski&&eski.resimVar), defter:l.length, defterBitti:false, tarih:Date.now(), geri:null, tekrar:eski?((eski.tekrar||0)+1):0, _b:1};
+    await zDefterSayfaYaz(db,kayit,'s',l,durum); let cakis=false;
+    const ok=await zListeIsle(db,'k12_teslim',q=>{ const v=q.find(x=>x&&x.odevId===odev.id&&x.ogrenciId===ben.id&&x.durum==='yapildi'); cakis=eski?(!v||(v.tekrar||0)!==(eski.tekrar||0)):!!v; return cakis?null:[kayit].concat(q.filter(x=>x&&x.id!==kayit.id)); });
+    if(cakis){ alert('Bu ödev başka bir cihazdan zaten gönderilmiş.'); return false; } if(!ok) return false; if(eski) zDefSayfaSil(db,eski);
+    zPushOgretmene(db, odev.ekleyen, (eski?'🔁 ':'✅ ')+(ben.ad||'Öğrenci')+(eski?' ödevini düzeltip yeniden gönderdi':' ödevini ekranda yapıp gönderdi'), (odev.ders||'')+(odev.konu?(' · '+odev.konu):'')+' · '+l.length+' sayfa', 't'+kayit.id+'_'+kayit.tekrar);
+    if(!eski){ await zOgrGuncelle(db, ben.id, o=>zYildizEkle(o,10,'📝 Ödev tamamlandı'+(odev.ders?(': '+odev.ders):''),'','odev')); toast('🎉 Ödevin öğretmenine gitti! +10 Yıldız kazandın.','green'); try{ window.ZKUTLA&&window.ZKUTLA(); }catch(e){} } else toast('📤 Düzelttiğin ödev öğretmenine gitti.','green'); return true; };
+  const fotoGonder=async(fl)=>{ const l=Array.from(fl||[]).filter(f=>/^image\//.test(f.type)).slice(0,10); if(!l.length||foto) return; setFoto('Hazırlanıyor…'); const us=[]; try{ const c=[]; for(let i=0;i<l.length;i++){ const u=URL.createObjectURL(l[i]); us.push(u); c.push({sira:i,no:i+1,data:await zDefBirlestir({img:u},[])}); } await gonder(c,'','',setFoto); }catch(e){ alert('Gönderilemedi: '+((e&&e.message)||'internet bağlantısını kontrol et')); } us.forEach(u=>URL.revokeObjectURL(u)); setFoto(''); };
+  return (<div className="mt-3">
+    {(!t||duz) && <button onClick={baslat} className="w-full bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-black py-3.5 rounded-2xl text-[15px] shadow">{duz?'🔁 Düzelt ve tekrar gönder':((tas&&!tas.gitti)?'✏️ Kaldığın yerden devam et':(ekVar?'✏️ Ödevi burada yap ve gönder':'📝 Boş kâğıtta yap ve gönder'))}</button>}
+    {duz && <label className="mt-2 flex items-center justify-center w-full bg-white border-2 border-dashed border-indigo-300 text-indigo-700 font-black py-2.5 rounded-2xl text-[13px] cursor-pointer">{foto?('⏳ '+foto):'📷 Defterimde düzelttim, fotoğrafını gönder'}<input type="file" accept="image/*" multiple disabled={!!foto} className="hidden" onChange={e=>{ const f=Array.from(e.target.files||[]); e.target.value=''; fotoGonder(f); }} /></label>}
+    {!t && ekVar && <p className="text-[11.5px] font-bold text-slate-500 text-center mt-1">Öğretmeninin sayfası açılır, üzerine yazıp gönderirsin.</p>}
+    {t && <ZDefterSonuc db={db} t={t} odev={odev} />}
+    {ac && <ZDefter mod="ogrenci" baslik={(odev.ders||'Ödev')+(odev.konu?(' · '+odev.konu):'')} alt="Üzerine yaz, bitince Gönder’e bas" yukle={kaynak} taslak={key} tIlk={ac.ilk} tEk={ac.ek} onGonder={gonder} onKapat={()=>setAc(null)} />}
+  </div>); };
+/* Öğrenci ve veli: gönderilen sayfalar + öğretmenin kontrolü */
+const ZDefterSonuc = ({ db, t, odev, veli }) => { const [ac,setAc]=useState(false); const g=t&&t.geri; if(!t||(!t.defter&&!g&&!t.defterBitti)) return null;
+  return (<div className={'mt-2 rounded-2xl p-3 border-2 '+(g?(g.durum==='duzelt'?'bg-amber-50 border-amber-300':'bg-emerald-50 border-emerald-300'):'bg-indigo-50 border-indigo-200')}>
+    <p className="text-[13.5px] font-black text-slate-800">{g?(g.durum==='duzelt'?'🔁 Öğretmen düzeltme istedi':'✅ Öğretmen kontrol etti'):(t.defter?('📤 '+t.defter+' sayfa gönderildi, öğretmenin kontrolü bekleniyor'):'📤 Ödev gönderildi')}</p>{t.defterBitti&&<p className="text-[11.5px] font-bold text-slate-500">Sayfaların görüntüsü süresi dolduğu için kaldırıldı.</p>}{g&&g.kim&&<p className="text-[11.5px] font-bold text-slate-500">{g.kim} · {zOnceKisa(g.ts)}</p>}
+    {g&&g.not&&<p className="text-[13.5px] text-slate-700 mt-1 whitespace-pre-wrap">{g.not}</p>}
+    {(t.defter||t.resimVar)&&<button onClick={()=>setAc(true)} className="mt-2 w-full py-2.5 rounded-xl bg-white border-2 border-slate-200 font-black text-[13px] text-slate-700">👀 {g&&(g.sayfa||[]).length?'Kontrol edilmiş ödevi gör':(veli?'Gönderilen ödevi gör':'Gönderdiğim ödevi gör')}</button>}
+    {ac && <ZDefter mod="bak" baslik={(odev.ders||'Ödev')+(odev.konu?(' · '+odev.konu):'')} alt={t.ogrenciAd} yukle={()=>zDefterTeslim(db,t,true)} onKapat={()=>setAc(false)} />}
+  </div>); };
+/* Öğretmen: teslimi aç, üzerinde kontrol et, geri gönder. Defter listenin dışında açılır: yeni teslim gelince kapanmaz */
+const ZDefterKontrol = ({ t, odev }) => { const g=t&&t.geri; if(!t||t.durum!=='yapildi'||(!t.defter&&!t.resimVar)) return null;
+  return (<div className="mt-1.5"><button onClick={()=>window.dispatchEvent(new CustomEvent('zdefter-kontrol',{detail:{t:JSON.parse(JSON.stringify(t)),odev}}))} className={'w-full py-2.5 rounded-xl font-black text-[13px] '+(g?'bg-white border-2 border-emerald-300 text-emerald-800':'bg-indigo-600 text-white')}>{g?((g.durum==='duzelt'?'🔁 Düzeltme istendi':'✅ Kontrol edildi')+' · tekrar aç'):('🖍️ '+(t.defter?(t.defter+' sayfayı aç ve kontrol et'):'Fotoğraf üzerinde kontrol et'))}</button>{t.tekrar>0&&!g&&<p className="text-[11.5px] font-black text-amber-700 mt-1">🔁 Düzeltilip yeniden gönderildi</p>}</div>); };
+const ZDefterKontrolEv = ({ db, ad }) => { const [ac,setAc]=useState(null);
+  useEffect(()=>{ const f=e=>setAc(e.detail); window.addEventListener('zdefter-kontrol',f); return ()=>window.removeEventListener('zdefter-kontrol',f); },[]);
+  if(!ac) return null; const t=ac.t, odev=ac.odev||{};
+  const gonder=async(l,not,durum,setD)=>{ if(!l.length&&!not&&durum==='duzelt'){ alert('Öğrenci neyi düzelteceğini bilsin: bir işaret koyun ya da kısa bir not yazın.'); return false; }
+    const uygun=q=>{ const v=q.find(x=>x&&x.id===t.id); return v&&(v.tekrar||0)===(t.tekrar||0)?v:null; }; const uyar=()=>alert('Öğrenci bu arada ödevi yeniden gönderdi ya da teslim kaldırıldı. Kapatıp yeni hâlini açın.');
+    const tz=await zTazeListe(db,'k12_teslim'); if(!tz) return false; if(!uygun(tz)){ uyar(); return false; } await zDefterSayfaYaz(db,t,'k',l,setD); let yok=false;
+    const ok=await zListeIsle(db,'k12_teslim',q=>{ const v=uygun(q); yok=!v; if(!v) return null; const sayfa=Array.from(new Set(((v.geri&&v.geri.sayfa)||[]).concat(l.map(x=>x.sira)))).sort((a,b)=>a-b); return q.map(x=>x&&x.id===t.id?{...x,geri:{ts:Date.now(),kim:ad||odev.ekleyen||'',not,durum,sayfa}}:x); });
+    if(yok) uyar(); if(!ok) return false;
+    try{ zPushOlay({rol:['ogrenci','veli'],ogrId:t.ogrenciId},{baslik:durum==='duzelt'?'🔁 Öğretmen ödevde düzeltme istedi':'✅ Öğretmen ödevi kontrol etti', govde:(odev.ders||'Ödev')+(not?(' · '+not):''), etiket:'tg'+t.id+'_'+Date.now()}); }catch(e){} toast(durum==='duzelt'?'🔁 Düzeltme isteği gönderildi':'✅ Kontrol öğrenciye gönderildi','green'); return true; };
+  return <ZDefter key={t.id} mod="ogretmen" baslik={t.ogrenciAd} alt={(odev.ders||'')+(odev.konu?(' · '+odev.konu):'')} yukle={()=>zDefterTeslim(db,t,true)} taslak={'zdefterk_'+t.id+'_'+(t.tekrar||0)} ilkNot={(t.geri&&t.geri.not)||''} onGonder={gonder} onKapat={()=>setAc(null)} />; };
 /* ============================================================================
    v50 — 🏫 ŞUBE SİSTEMİ (Anaokulu A / B …)
    Öğrencinin sınıfı aynı kalır ("Anaokulu"), yanına şube eklenir: ogrenci.sube = 'A' | 'B'.
@@ -11756,7 +11927,13 @@ function zSuAnOkuyor(o, m){ const l=zOkuma(o,m).kitaplar.filter(k=>k.durum==='ok
 function zLogSikistir(log){ const r=[]; (log||[]).forEach(l=>{ if(!l) return; const p=r[r.length-1]; if(p && p.kid===l.kid && zGunAnah(p.t)===zGunAnah(l.t)){ r[r.length-1]={...p, t:Math.max(p.t,l.t), sayfa:(Number(p.sayfa)||0)+(Number(l.sayfa)||0), imzaVeli:(p.imzaVeli&&l.imzaVeli)?Math.max(p.imzaVeli,l.imzaVeli):0}; } else r.push(l); }); return r.slice(-200); }
 async function zTazeListe(db, id){ try{ const sn=await _fbSDK().getDoc(okulRef(db,id)); return (sn.exists()&&Array.isArray(sn.data().liste))?sn.data().liste:[]; }catch(e){ alert('Bağlantı kurulamadı, birkaç saniye sonra tekrar deneyin.'); return null; } }
 /* Tek öğrencinin yıldız/kitap kaydını TAZE listeden güncelle (başkalarının değişikliği ezilmez) */
-async function zOgrGuncelle(db, id, f){ const l=await zTazeListe(db,'k12_ogrenciler'); if(!l||!l.some(o=>o&&o.id===id)) return false; return await okulYaz(db,'k12_ogrenciler',{liste:l.map(o=>o&&o.id===id?f(o):o)}); }
+/* v97 · Listeyi tek işlemde oku-değiştir-yaz: aynı anda yazanlar birbirini silmez. f(liste) → yeni liste | null (yazma) */
+async function zListeIsle(db, id, f){ const fb=_fbSDK(), ref=okulRef(db,id); try{ let yazildi=false;
+    if(fb.runTransaction){ await zSureli(fb.runTransaction(db, async tx=>{ yazildi=false; const sn=await tx.get(ref); const l=(sn.exists()&&Array.isArray(sn.data().liste))?sn.data().liste:[]; const y=f(l); if(!y) return; tx.set(ref,{liste:y,guncelleme:Date.now()},{merge:true}); yazildi=true; },{maxAttempts:12}),30000); }
+    else { const sn=await fb.getDoc(ref); const l=(sn.exists()&&Array.isArray(sn.data().liste))?sn.data().liste:[]; const y=f(l); if(y){ await fb.setDoc(ref,{liste:y,guncelleme:Date.now()},{merge:true}); yazildi=true; } }
+    return yazildi; }catch(e){ alert('Kaydedilemedi: bağlantı kurulamadı. Yazdıklarınız duruyor, birkaç saniye sonra tekrar deneyin.'); return false; } }
+function zSureli(p, ms){ return new Promise((ok,no)=>{ const t=setTimeout(()=>no(new Error('İnternet bağlantısı zayıf, zaman aşımı')),ms); p.then(v=>{ clearTimeout(t); ok(v); },e=>{ clearTimeout(t); no(e); }); }); }
+async function zOgrGuncelle(db, id, f){ return await zListeIsle(db,'k12_ogrenciler',l=>l.some(o=>o&&o.id===id)?l.map(o=>o&&o.id===id?f(o):o):null); }
 /* Bir öğrencinin okumasını yaz: sınıf belgesi tazeden okunur, yalnız o öğrencinin satırı değişir */
 async function zOkumaYaz(db, o, f){
   if(!db||!o||!o.id) return null; const anah=zOkumaAnah(o); const liste=await zTazeListe(db,anah); if(!liste) return null;
