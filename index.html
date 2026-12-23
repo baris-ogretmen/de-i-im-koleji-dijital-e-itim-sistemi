@@ -215,7 +215,7 @@ html.zarac-gizli:not(.zg-ayar):not(.zarac-admin) #zu-ayar { display:none !import
 </script>
 <div id="root"></div>
 <!-- v98: uygulama açılana kadar görünen açılış yazısı (arama motorları da bunu okur) -->
-<style>#root:not(:empty)+#dk-acilis{display:none}#dk-acilis{font:16px/1.6 system-ui,-apple-system,sans-serif;color:#1e293b;max-width:640px;margin:0 auto;padding:48px 22px;text-align:center}#dk-acilis img{width:96px;height:96px;border-radius:22px;margin:0 auto 16px;display:block}#dk-acilis h1{font-size:27px;font-weight:800;line-height:1.2;margin:0 0 8px}#dk-acilis p{color:#475569;margin:0 0 12px}#dk-acilis a{color:#14532d;font-weight:700}</style>
+<style>#root:not(:empty)~#dk-acilis{display:none}#dk-acilis{font:16px/1.6 system-ui,-apple-system,sans-serif;color:#1e293b;max-width:640px;margin:0 auto;padding:48px 22px;text-align:center}#dk-acilis img{width:96px;height:96px;border-radius:22px;margin:0 auto 16px;display:block}#dk-acilis h1{font-size:27px;font-weight:800;line-height:1.2;margin:0 0 8px}#dk-acilis p{color:#475569;margin:0 0 12px}#dk-acilis a{color:#14532d;font-weight:700}</style>
 <div id="dk-acilis"><img src="https://baris-ogretmen.github.io/degisim-koleji/amblem.png" alt="Değişim Koleji amblemi" width="96" height="96"><h1>Değişim Koleji Okul Sistemi</h1><p>Beylikdüzü Değişim Koleji’nin veli, öğrenci ve öğretmen girişi. Sistem açılıyor…</p><p>Ödevler, yoklama, öğretmenlerle mesajlaşma, deneme sonuçları, dönem sonu gelişim raporları, yemek menüsü ve duyurular tek yerde. Ana sınıfından 8. sınıfa.</p><p><a href="https://baris-ogretmen.github.io/degisim-koleji/">Sistem hakkında</a> · <a href="https://degisimkoleji.com/">Okulun sitesi</a></p></div>
 
 <!-- ===== ZİRVE KATMANI · API + 124 şablon + hece renklendirme ===== -->
@@ -9773,7 +9773,7 @@ const ZYaziliYonetim = ({ db }) => {
     <p className="text-[10.5px] text-slate-400 mt-2">Notu girilmiş ders yoksa liste boş görünür.</p></div>);
 };
 
-const LOCAL_SURUM = 98;
+const LOCAL_SURUM = 99;
 /* v55: yeni sürüm dosyada görülünce kendiliğinden güncelle (yazı yazılmıyorsa; döngü korumalı) */
 function zOtoGuncelle(no){ try{ const k='zoto_'+no; if(sessionStorage.getItem(k)) return; const yap=()=>{ try{ const a=document.activeElement; if(a&&(/INPUT|TEXTAREA|SELECT/.test(a.tagName)||a.isContentEditable)) return false; if(window.ZKAYIT_SURUYOR) return false; sessionStorage.setItem(k,'1'); try{ toast('🔄 Yeni sürüm yükleniyor…','green'); }catch(e){} setTimeout(()=>{ try{ location.replace(location.pathname+'?v='+Date.now()+location.hash); }catch(e){ location.reload(); } },1200); return true; }catch(e){ return false; } };
   /* Çalışırken asla yenileme: yalnızca açılışın ilk 20 sn'sinde ya da uygulama arka plandan geri açılınca */
