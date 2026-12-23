@@ -33,13 +33,15 @@
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Değişim Koleji - Eğitim & Gelişim Ekosistemi</title>
-<meta name="robots" content="noindex, follow">
-<meta name="description" content="Değişim Koleji Ekosistemi: veli, öğrenci ve öğretmen girişi.">
-<meta property="og:title" content="Değişim Koleji Ekosistemi">
+<title>Değişim Koleji | Okul Sistemi · Veli, Öğrenci ve Öğretmen Girişi</title>
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://baris-ogretmen.github.io/de-i-im-koleji-dijital-e-itim-sistemi/">
+<meta name="description" content="Değişim Koleji (Beylikdüzü) okul sistemi: ödevler, yoklama, mesajlar, deneme sonuçları ve gelişim raporları. Veli, öğrenci ve öğretmen girişi.">
+<meta property="og:title" content="Değişim Koleji Okul Sistemi">
 <meta property="og:description" content="Veli, öğrenci ve öğretmen girişi">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://baris-ogretmen.github.io/degisim-koleji/amblem.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"Değişim Koleji Okul Sistemi","alternateName":["Değişim Koleji","Değişim Koleji Ekosistemi"],"applicationCategory":"EducationalApplication","operatingSystem":"iOS, Android, Windows, macOS","inLanguage":"tr","url":"https://baris-ogretmen.github.io/de-i-im-koleji-dijital-e-itim-sistemi/","image":"https://baris-ogretmen.github.io/degisim-koleji/amblem.png","provider":{"@id":"https://degisimkoleji.com/#okul"}},{"@type":"School","@id":"https://degisimkoleji.com/#okul","name":"Değişim Koleji","url":"https://degisimkoleji.com/","logo":"https://baris-ogretmen.github.io/degisim-koleji/amblem.png","address":{"@type":"PostalAddress","addressLocality":"Beylikdüzü","addressRegion":"İstanbul","addressCountry":"TR"}}]}</script>
 
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -212,6 +214,9 @@ html.zarac-gizli:not(.zg-ayar):not(.zarac-admin) #zu-ayar { display:none !import
 })();
 </script>
 <div id="root"></div>
+<!-- v98: uygulama açılana kadar görünen açılış yazısı (arama motorları da bunu okur) -->
+<style>#root:not(:empty)+#dk-acilis{display:none}#dk-acilis{font:16px/1.6 system-ui,-apple-system,sans-serif;color:#1e293b;max-width:640px;margin:0 auto;padding:48px 22px;text-align:center}#dk-acilis img{width:96px;height:96px;border-radius:22px;margin:0 auto 16px;display:block}#dk-acilis h1{font-size:27px;font-weight:800;line-height:1.2;margin:0 0 8px}#dk-acilis p{color:#475569;margin:0 0 12px}#dk-acilis a{color:#14532d;font-weight:700}</style>
+<div id="dk-acilis"><img src="https://baris-ogretmen.github.io/degisim-koleji/amblem.png" alt="Değişim Koleji amblemi" width="96" height="96"><h1>Değişim Koleji Okul Sistemi</h1><p>Beylikdüzü Değişim Koleji’nin veli, öğrenci ve öğretmen girişi. Sistem açılıyor…</p><p>Ödevler, yoklama, öğretmenlerle mesajlaşma, deneme sonuçları, dönem sonu gelişim raporları, yemek menüsü ve duyurular tek yerde. Ana sınıfından 8. sınıfa.</p><p><a href="https://baris-ogretmen.github.io/degisim-koleji/">Sistem hakkında</a> · <a href="https://degisimkoleji.com/">Okulun sitesi</a></p></div>
 
 <!-- ===== ZİRVE KATMANI · API + 124 şablon + hece renklendirme ===== -->
 <script>
@@ -9768,7 +9773,7 @@ const ZYaziliYonetim = ({ db }) => {
     <p className="text-[10.5px] text-slate-400 mt-2">Notu girilmiş ders yoksa liste boş görünür.</p></div>);
 };
 
-const LOCAL_SURUM = 97;
+const LOCAL_SURUM = 98;
 /* v55: yeni sürüm dosyada görülünce kendiliğinden güncelle (yazı yazılmıyorsa; döngü korumalı) */
 function zOtoGuncelle(no){ try{ const k='zoto_'+no; if(sessionStorage.getItem(k)) return; const yap=()=>{ try{ const a=document.activeElement; if(a&&(/INPUT|TEXTAREA|SELECT/.test(a.tagName)||a.isContentEditable)) return false; if(window.ZKAYIT_SURUYOR) return false; sessionStorage.setItem(k,'1'); try{ toast('🔄 Yeni sürüm yükleniyor…','green'); }catch(e){} setTimeout(()=>{ try{ location.replace(location.pathname+'?v='+Date.now()+location.hash); }catch(e){ location.reload(); } },1200); return true; }catch(e){ return false; } };
   /* Çalışırken asla yenileme: yalnızca açılışın ilk 20 sn'sinde ya da uygulama arka plandan geri açılınca */
@@ -10484,7 +10489,7 @@ const ZDosyaSec = ({ liste, setListe }) => {
     <p className="text-[12.5px] font-black text-sky-800">📎 Dosya ekle <span className="font-bold text-slate-500">(PDF, Word, sunum, Excel, ses, fotoğraf · dosya başına 20 MB)</span></p>
     {(liste||[]).length>0 && <div className="mt-1.5 space-y-1">{liste.map((f,i)=>(<div key={i} className="flex items-center gap-2 bg-white border border-sky-100 rounded-lg px-2 py-1.5"><span className="text-[18px]">{zDosyaIkon(f.type,f.name)}</span><span className="flex-1 min-w-0"><span className="block text-[12.5px] font-bold text-slate-700 truncate">{f.name}</span><span className="block text-[10.5px] text-slate-400">{zMbYaz(f.size)}</span></span><button type="button" onClick={()=>setListe(liste.filter((_,j)=>j!==i))} className="text-rose-500 font-black text-[12px] px-2">✕</button></div>))}</div>}
     {(liste||[]).length<ZDOSYA_ADET && <label className="mt-1.5 flex items-center justify-center gap-2 w-full bg-white border-2 border-dashed border-sky-300 text-sky-700 font-black text-[13px] py-2.5 rounded-xl cursor-pointer">📎 {(liste||[]).length?'Bir dosya daha ekle':'Dosya seç'}<input type="file" multiple className="hidden" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.txt,.rtf,.odt,.odp,.ods,.key,.pages,.numbers,.zip,.mp3,.m4a,.wav,.ogg,image/*,audio/*,application/pdf" onChange={e=>{ ekle(e.target.files); e.target.value=''; }} /></label>}
-    <p className="text-[10.5px] text-slate-400 mt-1">Google Drive'a gerek yok — dosya okul sistemine yüklenir, veli ve öğrenci “Aç / İndir” ile alır. Ödeve PDF ya da fotoğraf eklerseniz öğrenci üzerine yazıp size geri gönderebilir.</p>
+    <p className="text-[10.5px] text-slate-400 mt-1">Google Drive'a gerek yok — dosya okul sistemine yüklenir, veli ve öğrenci “Aç / İndir” ile alır. Ödeve PDF, fotoğraf, Word, sunum ya da Excel eklerseniz öğrenci üzerine yazıp size geri gönderebilir. (Eski .doc ve .ppt dosyalarını .docx / .pptx ya da PDF olarak kaydedin.)</p>
   </div>);
 };
 /* Öğretmen: çoklu bağlantı (en fazla 10) */
@@ -10548,12 +10553,33 @@ async function zPdfSayfalar(url, on){ const lib=await zPdfJs(); const veri=await
   const pdf=await lib.getDocument({data:veri, cMapUrl:taban+'cmaps/', cMapPacked:true, standardFontDataUrl:taban+'standard_fonts/', isEvalSupported:false}).promise; const l=[]; for(let i=1;i<=Math.min(pdf.numPages,60);i++) l.push({k:on+'p'+i, pdf:pdf, no:i}); return l; }
 function zPdfMi(d){ return /pdf/i.test((d&&d.mime)||'') || /\.pdf$/i.test((d&&d.ad)||''); }
 function zResimMi(d){ return /^image\/(jpe?g|png|webp|gif)/i.test((d&&d.mime)||'') || /\.(jpe?g|png|webp)$/i.test((d&&d.ad)||''); }
-function zDefterEkVar(o){ return zMedyaAktif(o) && ((o.resimVar && o.resimTur!=='video') || (o.dosyalar||[]).some(d=>zPdfMi(d)||zResimMi(d))); }
+/* v98 · Word (.docx), sunum (.pptx), Excel/CSV ve düz yazı da sayfaya çevrilir, üzerine yazılır */
+const ZOFIS_YOL={ jszip:['https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js','JSZip'], h2c:['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js','html2canvas'], docx:['https://cdn.jsdelivr.net/npm/docx-preview@0.3.5/dist/docx-preview.min.js','docx'], pptx:['https://cdn.jsdelivr.net/npm/pptx-preview@1.0.7/dist/pptx-preview.umd.js','pptxPreview'], xlsx:['https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js','XLSX'] };
+const zOfisSoz={};
+function zOfisLib(a){ const y=ZOFIS_YOL[a]; if(window[y[1]]) return Promise.resolve(window[y[1]]); if(zOfisSoz[a]) return zOfisSoz[a]; return zOfisSoz[a]=zSureli(new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=y[0]; s.onload=()=>window[y[1]]?ok(window[y[1]]):no(new Error('Dosya açıcı yüklenemedi')); s.onerror=()=>no(new Error('Dosya açıcı yüklenemedi')); document.head.appendChild(s); }),45000).catch(e=>{ delete zOfisSoz[a]; throw e; }); }
+function zOfisTur(d){ const m=((String((d&&d.ad)||'').toLowerCase().match(/\.(docx|pptx|xlsx|xls|csv|txt)$/))||[])[1]; if(m) return m==='xls'||m==='csv'?'xlsx':m; const t=String((d&&d.mime)||''); return /wordprocessingml/.test(t)?'docx':/presentationml/.test(t)?'pptx':/spreadsheetml|ms-excel|text\/csv/.test(t)?'xlsx':/^text\/plain/.test(t)?'txt':''; }
+/* Uzun sayfayı A4 boyunda, yazıyı ortadan kesmeden (boş satırdan) böler */
+function zOfisBol(c){ const W=c.width, H=c.height, boy=Math.round(W*1.414), l=[]; const g=c.getContext('2d',{willReadFrequently:true}); let y=0;
+  while(y<H-4 && l.length<60){ let son=Math.min(H,y+boy); if(H-son>4){ const ust=Math.round(son-boy*0.3), v=g.getImageData(0,ust,W,son-ust).data; let bul=0; for(let r=son-ust-1;r>=0&&!bul;r--){ let bos=true; const b=r*W*4, i0=v[b],i1=v[b+1],i2=v[b+2]; for(let x=0;x<W;x+=3){ const p=b+x*4; if(Math.abs(v[p]-i0)+Math.abs(v[p+1]-i1)+Math.abs(v[p+2]-i2)>24){ bos=false; break; } } if(bos) bul=ust+r; } if(bul>y+40) son=bul; }
+    const o=document.createElement('canvas'); o.width=W; o.height=(H<=boy*1.06&&!l.length)?H:Math.max(son-y,H>boy?boy:0); if(H<=boy*1.06&&!l.length) son=H; const x=o.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,o.width,o.height); x.drawImage(c,0,y,W,son-y,0,0,W,son-y); l.push(o.toDataURL('image/jpeg',0.86)); o.width=1; y=son; }
+  return l; }
+async function zOfisSayfalar(url, d, on, durum){ const tur=zOfisTur(d); const veri=await (await fetch(url)).arrayBuffer(); const kap=document.createElement('div'); kap.style.cssText='position:fixed;left:-12000px;top:0;width:1000px;background:#fff;color:#000;z-index:-1;text-align:left;line-height:1.35;font-family:Arial,sans-serif'; document.body.appendChild(kap); const out=[]; const st=document.createElement('style'); st.textContent='body>div>img{display:inline!important}'; document.head.appendChild(st); /* yazı satırları kaymasın */
+  try{ const h2c=await zOfisLib('h2c'); let el=[];
+    if(tur==='docx'){ await zOfisLib('jszip'); const lib=await zOfisLib('docx'); await lib.renderAsync(veri,kap,null,{inWrapper:false,ignoreLastRenderedPageBreak:false,useBase64URL:true,experimental:false}); el=Array.from(kap.querySelectorAll('section')); el.forEach(e=>{ e.style.boxShadow='none'; e.style.margin='0'; }); }
+    else if(tur==='pptx'){ const lib=await zOfisLib('pptx'); const p=lib.init(kap,{width:960,height:540}); await p.preview(veri); await new Promise(r=>setTimeout(r,600)); el=Array.from(kap.querySelectorAll('.pptx-preview-slide-wrapper')); }
+    else if(tur==='xlsx'){ const X=await zOfisLib('xlsx'); const csv=/\.csv$/i.test(d.ad||''); const wb=csv?X.read(new TextDecoder().decode(veri),{type:'string'}):X.read(veri,{type:'array'}); wb.SheetNames.slice(0,12).forEach(n=>{ const sh=wb.Sheets[n]; if(!sh||!sh['!ref']) return; const e=document.createElement('div'); e.style.cssText='padding:28px;background:#fff;display:inline-block;min-width:944px'; e.innerHTML=X.utils.sheet_to_html(sh,{header:'',footer:''}); e.querySelectorAll('table').forEach(t=>{ t.style.cssText='border-collapse:collapse;font-size:16px;width:100%'; }); e.querySelectorAll('td').forEach(t=>{ t.style.cssText='border:1px solid #94a3b8;padding:7px 9px;min-width:44px;height:32px;color:#000'; }); if(wb.SheetNames.length>1){ const b=document.createElement('p'); b.textContent=n; b.style.cssText='font-weight:700;font-size:19px;margin:0 0 12px'; e.insertBefore(b,e.firstChild); } kap.style.width='max-content'; kap.appendChild(e); el.push(e); }); }
+    else { const e=document.createElement('div'); e.style.cssText='width:794px;padding:56px;font-size:18px;line-height:1.6;white-space:pre-wrap;box-sizing:border-box;background:#fff'; let y=''; try{ y=new TextDecoder('utf-8',{fatal:true}).decode(veri); }catch(x){ y=new TextDecoder('windows-1254').decode(veri); } e.textContent=y; kap.appendChild(e); el=[e]; }
+    if(document.fonts&&document.fonts.ready) await document.fonts.ready; await Promise.all(Array.from(kap.querySelectorAll('img')).map(i=>i.complete?0:new Promise(r=>{ i.onload=i.onerror=r; setTimeout(r,6000); })));
+    if(tur==='xlsx'||tur==='txt') el.forEach(e=>{ e.style.boxSizing='border-box'; e.style.minHeight=Math.round(e.offsetWidth*1.35)+'px'; }); /* yazacak yer kalsın */
+    for(let i=0;i<el.length&&out.length<60;i++){ durum&&durum('Sayfa hazırlanıyor '+(i+1)+' / '+el.length); const w=el[i].offsetWidth||794, h=el[i].offsetHeight||1123; if(h<4) continue; let ol=1400/w; if(w*h*ol*ol>15e6) ol=Math.sqrt(15e6/(w*h)); const c=await h2c(el[i],{scale:ol,backgroundColor:'#ffffff',logging:false,useCORS:true,windowWidth:Math.max(1000,w)}); zOfisBol(c).forEach(x=>{ if(out.length<60) out.push({k:on+'o'+out.length, img:x}); }); c.width=1; }
+  }finally{ kap.remove(); st.remove(); }
+  if(!out.length) throw new Error('Dosya boş görünüyor'); return out; }
+function zDefterEkVar(o){ return zMedyaAktif(o) && ((o.resimVar && o.resimTur!=='video') || (o.dosyalar||[]).some(d=>zPdfMi(d)||zResimMi(d)||zOfisTur(d))); }
 /* Ödevin eklerinden sayfa listesi */
-async function zDefterKaynak(db, o, durum){ let l=[]; const eksik=[]; const kisalt=x=>{ if(x.length>=60) eksik.push('PDF çok uzun, ilk 60 sayfası açıldı'); return x; };
+async function zDefterKaynak(db, o, durum){ let l=[]; const eksik=[]; const kisalt=x=>{ if(x.length>=60) eksik.push('Dosya çok uzun, ilk 60 sayfası açıldı'); return x; };
   if(zMedyaAktif(o)){
     if(o.resimVar && o.resimTur!=='video'){ try{ const r=await zBelgeOku(db,'k12_res_'+o.id); if(r&&r.data){ if((o.resimTur||r.tur)==='pdf'){ const u=zDataBlobUrl(r.data); try{ l=l.concat(kisalt(await zPdfSayfalar(u,'r'))); }finally{ URL.revokeObjectURL(u); } } else if((o.resimTur||r.tur)!=='video') l.push({k:'r', img:r.data}); } }catch(e){ eksik.push('Ödevin eki açılamadı'); } }
-    for(const d of (o.dosyalar||[])){ if(!d||!(zPdfMi(d)||zResimMi(d))) continue; try{ const u=await zVideoBirlestir(zVidOku(db), d.id, y=>durum&&durum('Dosya iniyor… %'+y)); if(zPdfMi(d)){ try{ l=l.concat(kisalt(await zPdfSayfalar(u,'d'+d.id))); }finally{ URL.revokeObjectURL(u); } } else l.push({k:'d'+d.id, img:u, blob:1}); }catch(e){ eksik.push('“'+(d.ad||'Dosya')+'” açılamadı'); } } }
+    for(const d of (o.dosyalar||[])){ if(!d||!(zPdfMi(d)||zResimMi(d)||zOfisTur(d))) continue; try{ const u=await zVideoBirlestir(zVidOku(db), d.id, y=>durum&&durum('Dosya iniyor… %'+y)); if(zPdfMi(d)){ try{ l=l.concat(kisalt(await zPdfSayfalar(u,'d'+d.id))); }finally{ URL.revokeObjectURL(u); } } else if(!zResimMi(d)){ try{ l=l.concat(kisalt(await zOfisSayfalar(u,d,'d'+d.id,durum))); }finally{ URL.revokeObjectURL(u); } } else l.push({k:'d'+d.id, img:u, blob:1}); }catch(e){ eksik.push('“'+(d.ad||'Dosya')+'” açılamadı'); } } }
   if(eksik.length){ if(!l.length) throw new Error(eksik.join(' · ')+'. İnternetini kontrol edip tekrar dene.'); alert('⚠️ '+eksik.join('\n')); }
   return l; }
 /* Teslim edilen sayfalar (kontrol: öğretmenin işaretlediği hâli varsa o gelir) */
