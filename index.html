@@ -294,8 +294,33 @@
     if(/"\s*:\s*["\[{]/.test(k) && /[\[{]/.test(k)) return onar(s);
     return duz(s); }
 
+  /* Doğru şık: yapay zekâ 1, "1", "B", "B) 4" ya da şıkkın kendi yazısını gönderebilir.
+     Yalnız anlamı kesinse 0'dan başlayan sıra döner; kesin değilse -1 (anahtar uydurulmaz). */
+  function yalinSik(x){ return duz(String(x===null||x===undefined?'':x)).replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim().replace(/[.;]$/,'').toLocaleLowerCase('tr'); }
+  function sikAra(l,t){ var y=yalinSik(t), b=-1; if(!y) return -1; for(var i=0;i<l.length;i++) if(l[i]===y){ if(b>=0) return -2; b=i; } return b; }
+  function sayiMi(d){ return typeof d==='number'||(typeof d==='string'&&/^\s*\d+\s*$/.test(d)); }
+  function anahtar(d,sik,bicim){ var l=siklar((sik||[]).map(function(x){ return String(x===null||x===undefined?'':x); })).map(yalinSik), n=l.length, k, m; bicim=bicim||{};
+    if(Array.isArray(d)) return d.length===1?anahtar(d[0],sik,bicim):-1;
+    if(sayiMi(d)){ var s=Number(d), yz=sikAra(l,d); if(s%1!==0||s<0) return typeof d==='number'?(yz>=0?yz:-1):-1;
+      k=bicim.birden?s-1:s; if(k<0||k>=n) return yz>=0&&!bicim.birden?yz:-1;
+      if(typeof d==='string' && !bicim.sira && yz!==-1 && yz!==k) return -1; return k; }
+    if(typeof d!=='string'||!d.trim()) return -1;
+    var t=d.trim(); k=sikAra(l,t); if(k===-2) return -1;
+    var h=t.replace(/^(?:doğru\s+)?(?:cevap|yanıt|şık|seçenek)\s*[:=]?\s+/i,'').replace(/\s+(?:şıkkı|şık|seçeneği|seçenek)\.?$/i,'').trim(), h1=/^\(?([A-Ha-h])\s*[).:]?$/.exec(h);
+    if(h1){ m=h1[1].toUpperCase().charCodeAt(0)-65; if(m>=n) return k>=0?k:-1; return k>=0&&k!==m?-1:m; }
+    if(k>=0) return k;
+    if((h1=/^\(?([A-Ha-h])\s*([).:]|[-–](?=\s))\s*(\S[\s\S]*)$/.exec(h))){ m=h1[1].toUpperCase().charCodeAt(0)-65; k=sikAra(l,h1[3]); if(k===-2) k=l[m]===yalinSik(h1[3])?m:-1; if(m>=n) return -1; return k===m||(k===-1&&h1[2]===')')?m:-1; }
+    return -1; }
+  function anahtarla(liste,ad,en){ /* soruların dogru alanını sayıya çevirir; belirsizse -1 */
+    ad=ad||'secenekler'; if(!Array.isArray(liste)) return []; var q=liste.filter(function(x){ return x&&typeof x==='object'&&Array.isArray(x[ad]); });
+    var b=q.map(function(x){ var s=x[ad]; return { d:Array.isArray(x.dogru)&&x.dogru.length===1?x.dogru[0]:x.dogru, s:s, l:siklar(s.map(String)).map(yalinSik) }; });
+    var hepsi=b.length>0&&b.every(function(x){ return sayiMi(x.d); }), sifir=b.some(function(x){ return sayiMi(x.d)&&Number(x.d)===0; });
+    var birden=hepsi&&!sifir&&b.every(function(x){ return Number(x.d)<=x.s.length; })&&b.some(function(x){ return Number(x.d)===x.s.length&&sikAra(x.l,x.d)===-1; });
+    var sira=birden||(hepsi&&b.some(function(x){ return Number(x.d)<x.s.length&&sikAra(x.l,x.d)===-1; })&&b.every(function(x){ return Number(x.d)<x.s.length; }));
+    q.forEach(function(x,i){ x.dogru=anahtar(x.dogru,b[i].s,{birden:birden,sira:sira}); if(en&&x.dogru>=en) x.dogru=-1; }); return liste; }
+
   function paylas(t){ return /\$[^$\n]+\$|\\[A-Za-z]{2,}/.test(t)?duz(t):t; } /* kopyala/paylaş: yalnız gerçek matematik kodu varsa */
-  window.ZYAZI={ duz:duz, goster:goster, gosterDuz:gosterDuz, geri:geri, siklar:siklar, derin:derin, onar:onar, yapayMetin:yapayMetin, kacis:kacis, surum:1 };
+  window.ZYAZI={ duz:duz, goster:goster, gosterDuz:gosterDuz, geri:geri, siklar:siklar, derin:derin, onar:onar, yapayMetin:yapayMetin, anahtar:anahtar, anahtarla:anahtarla, kacis:kacis, surum:1 };
   var KAPALI=false; try{ KAPALI=localStorage.getItem('zyazi_kapali')==='1'; }catch(e){}
   if(KAPALI){ var ay=function(x){ return x===null||x===undefined?'':x; }; window.ZYAZI.duz=window.ZYAZI.goster=window.ZYAZI.geri=window.ZYAZI.kacis=window.ZYAZI.siklar=ay; window.ZYAZI.gosterDuz=kac; window.ZYAZI.derin=ay; return; }
 
@@ -2875,7 +2900,7 @@ const SinavUret = ({ apiKey, modelName }) => {
     const p='KESİN KURAL: Türkiye 2024 "Türkiye Yüzyılı Maarif Modeli" müfredatına ve '+sinif+' kazanımlarına uygun, '+ders+' dersi "'+konu+'" konusundan '+adet+' adet '+zorluk+' zorlukta ÇOKTAN SEÇMELİ soru üret. Sınıf seviyesinin ve müfredatın dışına ÇIKMA. Her soru 4 şıklı olsun. SADECE şu JSON dizisini döndür; başka HİÇBİR şey yazma, markdown/```  kullanma: [{"soru":"...","secenekler":["birinci şık","ikinci şık","üçüncü şık","dördüncü şık"],"dogru":0}] (dogru: doğru şıkkın 0-3 arası indeksi).';
     try{ let c=await geminiMetin(anahtar,modelName||(typeof cozModel==='function'?cozModel():''),p); c=String(c||'').trim().replace(/```json/gi,'').replace(/```/g,'').trim();
       let arr=null; try{ arr=JSON.parse(c); }catch(e){ const m=c.match(/\[[\s\S]*\]/); if(m){ try{arr=JSON.parse(m[0]);}catch(e2){} } }
-      if(Array.isArray(arr)&&arr.length){ setSorular(arr); } else { setHam(c||'Boş cevap geldi, tekrar deneyin.'); }
+      if(Array.isArray(arr)&&arr.length){ setSorular(window.ZYAZI?window.ZYAZI.anahtarla(arr,'secenekler'):arr); } else { setHam(c||'Boş cevap geldi, tekrar deneyin.'); }
     }catch(e){ alert('Üretilemedi: '+(e.message||e)); }
     setYuk(false);
   };
@@ -2885,7 +2910,7 @@ const SinavUret = ({ apiKey, modelName }) => {
     let h='<html><head><meta charset="utf-8"><title>'+ders+' - '+konu+'</title><style>body{font-family:Arial,sans-serif;padding:26px;color:#111;line-height:1.5}h1{font-size:18px;margin:0}h2{font-size:13px;color:#555;font-weight:normal;margin:4px 0 18px}.s{margin:12px 0;page-break-inside:avoid}.o{margin-left:18px}.cev{margin-top:26px;border-top:1px solid #ccc;padding-top:10px;font-size:12px;color:#333}@media print{.no{display:none}}</style></head><body>';
     h+='<h1>Değişim Koleji — '+sinif+' · '+ders+'</h1><h2>Konu: '+konu+' · '+sorular.length+' soru · Ad Soyad: .........................</h2>';
     sorular.forEach((q,i)=>{ h+='<div class="s"><b>'+(i+1)+') '+zyH(q.soru||'')+'</b>'; zyS(q.secenekler).forEach((o,j)=>{ h+='<div class="o">'+harf[j]+') '+zyH(o)+'</div>'; }); h+='</div>'; });
-    h+='<div class="cev"><b>Cevap Anahtarı:</b> '+sorular.map((q,i)=>(i+1)+'-'+harf[q.dogru||0]).join('&nbsp;&nbsp;')+'</div>';
+    h+='<div class="cev"><b>Cevap Anahtarı:</b> '+sorular.map((q,i)=>(i+1)+'-'+(harf[q.dogru]||'?')).join('&nbsp;&nbsp;')+'</div>';
     h+='<button class="no" onclick="window.print()" style="margin-top:20px;padding:10px 22px;font-size:14px;cursor:pointer">🖨️ Yazdır / PDF</button></body></html>';
     const w=window.open('','_blank'); if(w){ w.document.write(h); w.document.close(); } else { alert('Açılır pencere engellendi.'); }
   };
@@ -2908,7 +2933,7 @@ const SinavUret = ({ apiKey, modelName }) => {
         <div className="space-y-3">{sorular.map((q,i)=>(
           <div key={i} className="bg-white border border-slate-200 rounded-xl p-3">
             <p className="font-black text-slate-700 text-sm mb-2 zsoru">{i+1}) <ZyMetin metin={q.soru} /></p>
-            <div className="space-y-1 zsoru">{zyS(q.secenekler).map((o,j)=>(<div key={j} className={`text-[13px] px-2 py-1 rounded ${j===(q.dogru||0)?'bg-emerald-100 text-emerald-800 font-bold':'text-slate-600'}`}>{harf[j]}) <ZyMetin metin={o} /> {j===(q.dogru||0)?' ✓':''}</div>))}</div>
+            <div className="space-y-1 zsoru">{zyS(q.secenekler).map((o,j)=>(<div key={j} className={`text-[13px] px-2 py-1 rounded ${j===q.dogru?'bg-emerald-100 text-emerald-800 font-bold':'text-slate-600'}`}>{harf[j]}) <ZyMetin metin={o} /> {j===q.dogru?' ✓':''}</div>))}</div>
           </div>
         ))}</div>
       </div>}
@@ -8539,9 +8564,9 @@ const ZHaftaSoruOgretmen = ({ db, user, ogrenciler }) => {
   const aiHazirla=async()=>{ if(!sinif||!ders||!konu.trim()) return alert('Sınıf, ders ve bu hafta işlenen konuları yazın.'); setYuk(true);
     try{ const p='Sen bir öğretmensin. '+sinif+' öğrencileri için "'+ders+'" dersinde bu hafta işlenen şu konulardan en önemli bilgileri ölçen 5 adet 4 seçenekli soru hazırla: '+konu+'\nKurallar: Türkçe, yaşa uygun, kısa ve net; her sorunun tek doğru cevabı olsun; seçenekler birbirine benzer uzunlukta olsun.\nSADECE şu JSON dizisini döndür: [{"s":"soru","secenek":["A","B","C","D"],"dogru":0}] (dogru = doğru seçeneğin 0-3 sırası)';
       let c=await geminiMetin(cozKey(),cozModel(),p); c=String(c||'').replace(/```json/gi,'').replace(/```/g,'').trim(); const m=c.match(/\[[\s\S]*\]/); const arr=JSON.parse(m?m[0]:c);
-      const yeni=arr.slice(0,5).map(x=>({s:String(x.s||'').slice(0,300), secenek:[0,1,2,3].map(k=>String((x.secenek||[])[k]||'').slice(0,120)), dogru:Math.min(3,Math.max(0,Number(x.dogru)||0))}));
-      while(yeni.length<5) yeni.push(zBosSoru()); setSorular(yeni); toast('✨ Sorular hazır — kontrol edip yayınlayın','green'); }catch(e){ alert('Yapay zekâ soruları hazırlayamadı, tekrar deneyin.'); } setYuk(false); };
-  const yayinla=async()=>{ if(!sinif||!ders) return alert('Sınıf ve ders seçin.'); const dolu=sorular.filter(q=>q.s.trim() && q.secenek.every(x=>x.trim())); if(dolu.length<5) return alert('5 sorunun hepsini ve 4 seçeneğini doldurun.');
+      const yeni=(window.ZYAZI?window.ZYAZI.anahtarla(arr,'secenek',4):arr).slice(0,5).map(x=>({s:String(x.s||'').slice(0,300), secenek:[0,1,2,3].map(k=>String((x.secenek||[])[k]||'').slice(0,120)), dogru:(Number.isInteger(x.dogru)&&x.dogru>=0&&x.dogru<4)?x.dogru:-1}));
+      while(yeni.length<5) yeni.push(zBosSoru()); setSorular(yeni); toast(yeni.some(x=>x.dogru<0)?'✨ Sorular hazır — doğru şıkkı işaretsiz olan soruda harfe dokunun':'✨ Sorular hazır — kontrol edip yayınlayın','green'); }catch(e){ alert('Yapay zekâ soruları hazırlayamadı, tekrar deneyin.'); } setYuk(false); };
+  const yayinla=async()=>{ if(!sinif||!ders) return alert('Sınıf ve ders seçin.'); const dolu=sorular.filter(q=>q.s.trim() && q.secenek.every(x=>x.trim())); if(dolu.length<5) return alert('5 sorunun hepsini ve 4 seçeneğini doldurun.'); const isz=dolu.findIndex(q=>!(q.dogru>=0&&q.dogru<4)); if(isz>=0) return alert('Soru '+(sorular.indexOf(dolu[isz])+1)+' için doğru cevabın harfine dokunun.');
     const q={id:yeniId(), sinif, ders:ders.trim(), konu:konu.trim().slice(0,200), ogretmen:(user&&user.name)||'Öğretmen', hafta:hk, ts:Date.now(), sorular:dolu};
     const ok=await okulYaz(db,'k12_quiz',{liste:[q].concat(liste).slice(0,200)}); if(!ok) return;
     try{ zPushOlay({rol:['ogrenci','veli'], sinif}, {baslik:'📝 Haftalık 5 Soru · '+q.ders, govde:'Bu haftanın 5 sorusu hazır! Çöz, yıldız kazan ⭐', etiket:'q'+q.id}); }catch(e){}
@@ -10365,7 +10390,7 @@ const ZYaziliYonetim = ({ db }) => {
     <p className="text-[10.5px] text-slate-400 mt-2">Notu girilmiş ders yoksa liste boş görünür.</p></div>);
 };
 
-const LOCAL_SURUM = 102;
+const LOCAL_SURUM = 103;
 /* v55: yeni sürüm dosyada görülünce kendiliğinden güncelle (yazı yazılmıyorsa; döngü korumalı) */
 function zOtoGuncelle(no){ try{ const k='zoto_'+no; if(sessionStorage.getItem(k)) return; const yap=()=>{ try{ const a=document.activeElement; if(a&&(/INPUT|TEXTAREA|SELECT/.test(a.tagName)||a.isContentEditable)) return false; if(window.ZKAYIT_SURUYOR) return false; sessionStorage.setItem(k,'1'); try{ toast('🔄 Yeni sürüm yükleniyor…','green'); }catch(e){} setTimeout(()=>{ try{ location.replace(location.pathname+'?v='+Date.now()+location.hash); }catch(e){ location.reload(); } },1200); return true; }catch(e){ return false; } };
   /* Çalışırken asla yenileme: yalnızca açılışın ilk 20 sn'sinde ya da uygulama arka plandan geri açılınca */
