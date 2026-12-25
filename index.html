@@ -34,6 +34,324 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Değişim Koleji | Okul Sistemi · Veli, Öğrenci ve Öğretmen Girişi</title>
+<script id="zyazi-kod">
+/* ============================================================================
+   ZYAZI — düz ve okunaklı yazı katmanı (25 Aralık 2026)
+   · Matematik kodlarını ($…$, \frac, \text, ^2 …) ekranda normal yazıya çevirir: 48 cm², 3⁄4, √48, H₂O
+   · Eğik yazıyı kapatır, görünen ** ve benzeri işaretleri temizler
+   · Kayıtlı verilere DOKUNMAZ: eski kayıtlar yalnız gösterilirken düzgün yazılır
+   · Kapatmak için: localStorage zyazi_kapali = '1'
+   ============================================================================ */
+(function(){
+  'use strict';
+  if (window.ZYAZI) return;
+  var K = {}; /* komut -> karşılık */
+  function ek(s){ s.trim().split(/\s+/).forEach(function(p){ var i=p.indexOf(':'); K[p.slice(0,i)]=p.slice(i+1); }); }
+  ek('times:× cdot:· div:÷ pm:± mp:∓ ast:× star:★ bullet:• circ:° degree:° leq:≤ le:≤ leqslant:≤ geq:≥ ge:≥ geqslant:≥ lt:< gt:> ll:≪ gg:≫ neq:≠ ne:≠ approx:≈ sim:∼ simeq:≃ cong:≅ equiv:≡ propto:∝ infty:∞ partial:∂');
+  ek('alpha:α beta:β gamma:γ delta:δ epsilon:ε varepsilon:ε zeta:ζ eta:η theta:θ vartheta:θ iota:ι kappa:κ lambda:λ mu:μ nu:ν xi:ξ pi:π rho:ρ sigma:σ tau:τ upsilon:υ phi:φ varphi:φ chi:χ psi:ψ omega:ω Gamma:Γ Delta:Δ Theta:Θ Lambda:Λ Xi:Ξ Pi:Π Sigma:Σ Phi:Φ Psi:Ψ Omega:Ω');
+  ek('rightarrow:→ to:→ longrightarrow:→ leftarrow:← longleftarrow:← gets:← Rightarrow:⇒ Longrightarrow:⇒ implies:⇒ Leftarrow:⇐ leftrightarrow:↔ Leftrightarrow:⇔ iff:⇔ rightleftharpoons:⇌ uparrow:↑ downarrow:↓ mapsto:↦ longmapsto:↦ nearrow:↗ searrow:↘');
+  ek('in:∈ notin:∉ subset:⊂ subseteq:⊆ supset:⊃ supseteq:⊇ cup:∪ cap:∩ emptyset:∅ varnothing:∅ setminus:∖ forall:∀ exists:∃ land:∧ wedge:∧ lor:∨ vee:∨ neg:¬ therefore:∴ because:∵ mid:| vert:| lvert:| rvert:| Vert:‖ parallel:∥ perp:⊥ angle:∠ measuredangle:∠ sphericalangle:∠ triangle:△ bigtriangleup:△ square:□ Box:□ blacksquare:■ checkmark:✓ sum:Σ prod:∏ int:∫ ldots:… dots:… cdots:… dotsc:… vdots:⋮ prime:′ ell:ℓ hbar:ħ lfloor:⌊ rfloor:⌋ lceil:⌈ rceil:⌉ langle:⟨ rangle:⟩ lbrace:{ rbrace:} colon:: euro:€ pounds:£ copyright:© dagger:† oplus:⊕ otimes:⊗ textdegree:° textbackslash:\\ celsius:°C');
+  var BOS='quad qquad space thinspace enspace enskip medspace thickspace'.split(' ');
+  var YUT='left right big Big bigg Bigg bigl bigr Bigl Bigr biggl biggr middle displaystyle textstyle scriptstyle limits nolimits nonumber notag hline cline centering rm bf it sf tt cal boldmath normalsize large Large small tiny noindent newline par item allowbreak nobreak smallskip medskip bigskip strut hfill hfil'.split(' ');
+  var FN='sin cos tan cot sec csc arcsin arccos arctan log ln lim max min exp det gcd lcm mod bmod deg dim ker arg sinh cosh tanh'.split(' ');
+  var IC='text textrm textnormal textbf textit textsf texttt emph mathrm mathbf mathit mathsf mathtt mathcal mathbb mathfrak mathscr operatorname boldsymbol bm mbox hbox fbox boxed cancel bcancel xcancel pmb textup unit mathop mathord mathbin mathrel ensuremath textsuperscript textsubscript'.split(' ');
+  var OZ='frac dfrac tfrac cfrac nicefrac sfrac binom dbinom tbinom sqrt overline bar underline uline widehat hat vec overrightarrow overleftarrow overleftrightarrow overset underset stackrel overbrace underbrace xrightarrow xleftarrow ce begin end hspace vspace hspace* phantom hphantom vphantom color textcolor colorbox SI si num pmod not tilde widetilde dot ddot over rule tag label mathring overarc wideparen'.split(' ');
+  var BILINEN={}; [Object.keys(K),BOS,YUT,FN,IC,OZ].forEach(function(l){ l.forEach(function(k){ BILINEN[k]=1; }); });
+
+  var US={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','+':'⁺','-':'⁻','−':'⁻','=':'⁼','(':'⁽',')':'⁾','a':'ᵃ','b':'ᵇ','c':'ᶜ','d':'ᵈ','e':'ᵉ','f':'ᶠ','g':'ᵍ','h':'ʰ','i':'ⁱ','j':'ʲ','k':'ᵏ','l':'ˡ','m':'ᵐ','n':'ⁿ','o':'ᵒ','p':'ᵖ','r':'ʳ','s':'ˢ','t':'ᵗ','u':'ᵘ','v':'ᵛ','w':'ʷ','x':'ˣ','y':'ʸ','z':'ᶻ'};
+  var AL={'0':'₀','1':'₁','2':'₂','3':'₃','4':'₄','5':'₅','6':'₆','7':'₇','8':'₈','9':'₉','+':'₊','-':'₋','−':'₋','=':'₌','a':'ₐ','e':'ₑ','h':'ₕ','i':'ᵢ','j':'ⱼ','k':'ₖ','l':'ₗ','m':'ₘ','n':'ₙ','o':'ₒ','p':'ₚ','r':'ᵣ','s':'ₛ','t':'ₜ','u':'ᵤ','v':'ᵥ','x':'ₓ'};
+  var USG={}, ALG={}; Object.keys(US).forEach(function(k){ if(k!=='−') USG[US[k]]=k; }); Object.keys(AL).forEach(function(k){ if(k!=='−') ALG[AL[k]]=k; });
+  function esle(s,m){ var o=''; for(var i=0;i<s.length;i++){ var c=s[i]; if(c===' ') continue; if(!m[c]) return null; o+=m[c]; } return o; }
+  var USL='⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖʳˢᵗᵘᵛʷˣʸᶻ', ALL='₀₁₂₃₄₅₆₇₈₉₊₋₌ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓ';
+  function ust(a){ a=a.trim(); if(!a) return ''; if(/^[°′″'’]+$/.test(a)) return a.replace(/['’]/g,'′'); if(/^[²³¹]$/.test(a)) return a; var m=esle(a,US); return m!==null?m:'⁽'+a+'⁾'; }
+  function alt(a){ a=a.trim(); if(!a) return ''; var m=esle(a,AL); return m!==null?m:'₍'+a+'₎'; }
+  var A1='\u0001', A2='\u0002'; /* kesir/kök sınırı: gerekiyorsa sonradan boşluk olur */
+  function yalin(s){ return /^[\p{L}\p{N}\p{M}.,°′²³¹⁰⁴⁵⁶⁷⁸⁹%]+$/u.test(s); }
+  function sar(s){ s=s.replace(/[\u0001\u0002]/g,'').trim(); return yalin(s)?s:'('+s+')'; }
+  function kesir(a,b){ return A1+sar(a)+'⁄'+sar(b)+A2; }
+
+  /* LaTeX parçasını düz yazıya çevirir */
+  function Oku(t){ this.t=t; this.i=0; this.d=0; }
+  Oku.prototype.bosluk=function(){ while(this.i<this.t.length && /\s/.test(this.t[this.i])) this.i++; };
+  Oku.prototype.grup=function(){ /* { … } içi; açık parantez üstünde çağrılır */
+    this.i++; var o=this.hepsi('}'); if(this.t[this.i]==='}') this.i++; return o; };
+  Oku.prototype.hamGrup=function(){ this.bosluk(); if(this.t[this.i]!=='{') return ''; var n=0,b=this.i+1; for(;this.i<this.t.length;this.i++){ var c=this.t[this.i]; if(c==='{')n++; else if(c==='}'&&--n===0){ this.i++; return this.t.slice(b,this.i-1); } } return this.t.slice(b); };
+  Oku.prototype.arg=function(){ this.bosluk(); var c=this.t[this.i]; if(c===undefined) return ''; if(c==='{') return this.grup(); if(c==='\\') return this.komut(); this.i++; return c; };
+  Oku.prototype.kose=function(){ this.bosluk(); if(this.t[this.i]!=='[') return ''; var s=this.t.indexOf(']',this.i); if(s<0) return ''; var o=duzMat(this.t.slice(this.i+1,s)); this.i=s+1; return o; };
+  Oku.prototype.hepsi=function(son){ var o=''; if(++this.d>40){ this.i=this.t.length; return o; }
+    while(this.i<this.t.length){ var c=this.t[this.i];
+      if(son && c===son) break;
+      if(c==='\\'){ o+=this.komut(o); continue; }
+      if(c==='{'){ o+=this.grup(); continue; }
+      if(c==='}'){ this.i++; continue; }
+      if(c==='^'){ this.i++; var a=this.arg(); if(/^[oO0]$/.test(a.trim()) && /\d$/.test(o) && /^\s*(C\b|F\b|$|[^\w])/.test(this.t.slice(this.i)) && a.trim()!=='0') a='°'; o=o.replace(/\s+$/,'').replace(/\u0001([^\u0001\u0002]*⁄[^\u0001\u0002]*)\u0002$/,'\u0001($1)').replace(/((?:[⁰¹²³⁴-⁹])*√(?:\([^()]*\)|\d+(?:[.,]\d+)?|\p{L}))\u0002$/u,'($1)')+ust(a); continue; }
+      if(c==='_'){ if(this.t[this.i+1]==='_' || (o.slice(-1)==='_')){ o+='_'; this.i++; continue; } this.i++; o=o.replace(/\s+$/,'')+alt(this.arg()); continue; }
+      if(c==='&'){ var e=/^&(amp|lt|gt|quot|nbsp|#\d+);/.exec(this.t.slice(this.i)); if(e){ this.i+=e[0].length; o+=(e[1]==='amp'||e[1]==='nbsp')?' ':e[0]; } else { this.i++; o+=' '; } continue; }
+      if(c==='~'){ o+=' '; this.i++; continue; }
+      if(c==='*'){ o+='×'; this.i++; continue; }
+      if(c==="'" && /[A-Za-z)]$/.test(o) && !/^'\p{L}/u.test(this.t.slice(this.i))){ o+='′'; this.i++; continue; }
+      o+=c; this.i++; }
+    this.d--; return o; };
+  Oku.prototype.komut=function(once){ /* \ üstünde çağrılır */
+    once=once||''; this.i++; var c=this.t[this.i]; if(c===undefined) return '';
+    if(!/[A-Za-z]/.test(c)){ this.i++; if(c==='\\'){ this.kose(); return '; '; } if(c===','||c===';'||c===':'||c===' '||c==='\n'||c==='>') return ' '; if(c==='!'||c==='/'||c==='-') return ''; if(c==='('||c===')'||c==='['||c===']') return ''; if(c==='|') return '‖'; return c; }
+    var m=/^[A-Za-z]+\*?/.exec(this.t.slice(this.i))[0], ad=m.replace(/\*$/,'');
+    this.i+=m.length;
+    if(ad==='frac'||ad==='dfrac'||ad==='tfrac'||ad==='cfrac'||ad==='nicefrac'||ad==='sfrac'){ var p=this.arg(), q=this.arg(); return kesir(p,q); }
+    if(ad==='binom'||ad==='dbinom'||ad==='tbinom'){ var n=this.arg(), r=this.arg(); return 'C('+n+', '+r+')'; }
+    if(ad==='sqrt'){ var kk=this.kose(), ic=this.arg(); var kd=kk&&kk.trim()!=='2'?ust(kk):''; ic=ic.replace(/[\u0001\u0002]/g,'').trim();
+      return (kd||/⁄\S*$/.test(once)?A1:'')+kd+'√'+(/^(?:\d+(?:[.,]\d+)?|\p{L})$/u.test(ic)?ic:'('+ic+')')+A2; }
+    if(IC.indexOf(ad)>=0){ var x=this.arg(); if(ad==='textsuperscript') return ust(x); if(ad==='textsubscript') return alt(x); if(/\d$/.test(once) && /^\p{L}/u.test(x) && ad!=='mathbf' && ad!=='mathit') x=' '+x; return x; }
+    if(ad==='overline'||ad==='bar'){ var ov=this.arg(); return /⁄/.test(ov)?ov:ov.replace(/([^\s\u0001\u0002])/gu,'$1\u0305'); }
+    if(ad==='underline'||ad==='uline'){ var u=this.arg(); return u.trim()?/⁄/.test(u)?u:u.replace(/([^\s\u0332\u0001\u0002])/gu,'$1\u0332'):'______'; }
+    if(ad==='widehat'||ad==='hat'||ad==='overarc'||ad==='wideparen'){ var w=this.arg().trim(), o=Math.floor((w.length-1)/2); return w?w.slice(0,o+1)+'\u0302'+w.slice(o+1):''; }
+    if(ad==='vec'||ad==='overrightarrow') return this.arg()+'\u20D7';
+    if(ad==='overleftarrow'||ad==='overleftrightarrow'||ad==='tilde'||ad==='widetilde'||ad==='dot'||ad==='ddot'||ad==='mathring'||ad==='overbrace'||ad==='underbrace') return this.arg();
+    if(ad==='overset'||ad==='stackrel'){ var us=this.arg(), al=this.arg(); return al+(us.trim()?' ('+us.trim()+') ':''); }
+    if(ad==='underset'){ var a1=this.arg(), a2=this.arg(); return a2+alt(a1); }
+    if(ad==='xrightarrow'||ad==='xleftarrow'){ this.kose(); var y=this.arg().trim(); var ok=ad==='xrightarrow'?'→':'←'; return y?' —'+y+ok+' ':' '+ok+' '; }
+    if(ad==='ce') return kimya(this.hamGrup());
+    if(ad==='begin'){ var or=this.hamGrup(); if(/^(array|tabular)/.test(or)){ this.bosluk(); if(this.t[this.i]==='{') this.hamGrup(); } return /matrix|cases/.test(or)?'':''; }
+    if(ad==='end'){ this.hamGrup(); return ''; }
+    if(ad==='hspace'||ad==='vspace'||ad==='phantom'||ad==='hphantom'||ad==='vphantom'){ this.hamGrup(); return ' '; }
+    if(ad==='rule'){ this.hamGrup(); this.hamGrup(); return '______'; }
+    if(ad==='tag'||ad==='label'){ this.hamGrup(); return ''; }
+    if(ad==='color'){ this.hamGrup(); return ''; }
+    if(ad==='textcolor'||ad==='colorbox'){ this.hamGrup(); return this.arg(); }
+    if(ad==='SI'){ var s1=this.arg(); return s1+' '+this.arg(); }
+    if(ad==='si'||ad==='num') return this.arg();
+    if(ad==='pmod') return ' (mod '+this.arg()+')';
+    if(ad==='not'){ var nx=this.arg(); return nx==='='?'≠':nx==='∈'?'∉':nx==='⊂'?'⊄':nx; }
+    if(ad==='over') return '⁄';
+    if(BOS.indexOf(ad)>=0) return ' ';
+    if(YUT.indexOf(ad)>=0){ if((ad==='left'||ad==='right') && this.t[this.i]==='.') this.i++; return ''; }
+    if(FN.indexOf(ad)>=0){ var e2=this.t[this.i]; return (/[\p{L}\p{N})]$/u.test(once)?' ':'')+ad.replace('bmod','mod')+(e2&&/[\s\\A-Za-z0-9{]/.test(e2)&&e2!=='{'?' ':''); }
+    if(K[ad]!==undefined){ var k=K[ad]; if(!this.serb && this.t[this.i]===' ' && /[\p{L}]$/u.test(k) ) this.i++; return k==='<'?(HTMLDE?'&lt;':'<'):k==='>'?(HTMLDE?'&gt;':'>'):k; }
+    return ad; };
+  var HTMLDE=false;
+  function kimya(s){ return s.replace(/\\[a-z]+arrow|->/gi,' → ').replace(/<=>/g,' ⇌ ').replace(/\^\{?([\d+\-]+)\}?/g,function(_,a){ return ust(a); }).replace(/_\{?(\d+)\}?/g,function(_,a){ return alt(a); }).replace(/([A-Za-z)\]])(\d+)/g,function(_,a,b){ return a+alt(b); }); }
+  function toparla(o){
+    return o.replace(/\u0002\s*\u0001/g,'\u0002 ').replace(/([\p{L}\p{N})°′²³])\u0001/gu,'$1 ').replace(/\u0002(?=[\p{L}\p{N}(√%⁰¹²³⁴-⁹])/gu,' ').replace(/[\u0001\u0002]/g,'')
+      .replace(/(&(?:lt|gt|amp|quot|#\d+))?(?:;\s*)+$/,function(_,a){ return a?a+';':''; }).replace(/^\s*(?:;\s*)+/,'').replace(/ {2,}/g,' ').replace(/ ([,.;:?!])(?=\s|$)/g,'$1'); }
+  function duzMat(t){ return toparla(new Oku(t).hepsi()); }
+
+  /* $ … $ gerçekten matematik mi, yoksa para mı? */
+  var KOMUT=/\\([A-Za-z]+)/g;
+  function komutVar(s){ KOMUT.lastIndex=0; var m; while((m=KOMUT.exec(s))) if(komutAdi(m[1])) return true; return false; }
+  function komutAdi(a){ return BILINEN[a]?a:''; }
+  function matMi(ic,on,ar,once){
+    if(!ic.trim()) return false; if(/\n\s*\n/.test(ic) || ic.length>600) return false;
+    if(komutVar(ic) || /\\[,;!%{}]/.test(ic)) return true;
+    if(ic.length>160) return false; if(/^\s*=/.test(ic) || /TL\b|[€£₺]/.test(ic) || (/^\s/.test(ic) && /\d\s*$/.test(once||''))) return false;
+    var kel=/\p{L}{3,}/u.test(ic.replace(/\b(sin|cos|tan|cot|log|lim|max|min|EBOB|EKOK)\b/g,'')), bos=/^\s|\s$/.test(ic), isl=/[=+×÷·<>≤≥≠]|&[lg]t;/.test(ic);
+    if(/[\d]/.test(on)) return !bos && !kel && /^[a-zA-Z]([\^_].*)?$/.test(ic);
+    if(/\d/.test(ar)) return false;
+    if(/\p{L}/u.test(on)) return false;
+    if(/[\-–+\/×=,;:]$/.test(ic)) return false;
+    if(/[\^_{}]/.test(ic)) return !bos || !kel;
+    if(bos) return isl && !kel;
+    if(!kel) return true;
+    if(/^[A-ZÇĞİÖŞÜ′']{1,8}$/.test(ic)) return true;
+    return !/^\d/.test(ic) && (isl || !/\s/.test(ic)); }
+  function kodMu(s){ return /\b(def|import|elif|print\s*\(|printf|console\.|function\s*\(|function\s+\w+\s*\(|var\s+\w+\s*=|let\s+\w+\s*=|const\s+\w+\s*=|#include|System\.out|for\s*\(|while\s*\(|public\s+(class|static)|pinMode|digitalWrite)\b|print\(|<\?php/.test(s); }
+  var EL='(?:H|He|Li|Be|B|C|N|O|F|Ne|Na|Mg|Al|Si|P|S|Cl|Ar|K|Ca|Mn|Fe|Co|Ni|Cu|Zn|Br|Ag|Sn|I|Ba|Au|Hg|Pb|U)';
+  var KIM=new RegExp('(^|[^\\p{L}\\p{N}_])((?:\\d*\\(?'+EL+'(?:_\\{?\\d+\\}?)?(?:\\)(?:_\\{?\\d+\\}?)?)?)+(?:\\^\\{?\\d?[+\\-−]\\}?)?)(?![\\p{L}\\p{N}_])','gu');
+  var ONK=''; /* önceki parçanın son harfi: <i>x</i>^2 */
+  function serbest(s){ /* $ dışında kalan metin */
+    if(!/[\\^_]/.test(s)) return s;
+    var kod=kodMu(s);
+    if(!kod) s=s.replace(/(^|[\s(+→])(?:\{\})?\^\{(\d+)\}(?:_\{(\d+)\})?(?=[A-Z])/g,function(_,a,b,c){ return a+ust(b)+(c?alt(c):''); }).replace(/\blog_\{?(\w{1,3})\}?/g,function(_,a){ return 'log'+alt(a); });
+    if(/[\^_]/.test(s) && !kod){
+      s=s.replace(KIM,function(t,a,b){ return !/[_^]/.test(b)?t:a+b.replace(/\^\{?(\d?[+\-−])\}?$/,function(_,n){ return ust(n); }).replace(/_\{?(\d+)\}?/g,function(_,n){ return alt(n); }); });
+      s=s.replace(/(^|[\s(=+\-·×,;:|\d])([A-Za-zΔ])_(?:\{([^{}\n]{1,14})\}|(\d{1,2}|[a-np-z]))(?![\p{L}\p{N}_@]|\.\w)/gu,function(_,a,h,g,n){ return a+h+alt(g||n); });
+    }
+    var o='', i=0, m; if(ONK && !kod && (m=/^_\{?(\d{1,2})\}?(?=[^\d]|$)/.exec(s)) && /\p{L}/u.test(ONK)){ o=alt(m[1]); i=m[0].length; }
+    while(i<s.length){ var c=s[i];
+      if(c==='\\'){ m=/^\\([A-Za-z]+)/.exec(s.slice(i));
+        if(m && komutAdi(m[1]) && !(kod && !/^\\(frac|text|sqrt|times|cdot)/.test(m[0]))){ var p=new Oku(s); p.i=i; p.serb=true; var r=p.komut(o); /* ardından gelen üs/alt simge */
+          while(p.i<s.length && (s[p.i]==='^'||s[p.i]==='_') && /[{\d\\a-zA-Z+\-]/.test(s[p.i+1]||'')){ var tip=s[p.i]; p.i++; var a=p.arg(); r=r.replace(/[\u0001\u0002]/g,'')+(tip==='^'?ust(a):alt(a)); }
+          o+=r; i=p.i; if(s[i]==='$' && !/\d/.test(s[i+1]||'')) i++; continue; }
+        if(/^\\[,;!]/.test(s.slice(i)) && komutVar(s)){ o+=s[i+1]==='!'?'':' '; i+=2; continue; }
+        if(s[i+1]==='%' ){ o+='%'; i+=2; continue; }
+        if(/^\\n(?![a-z])/.test(s.slice(i)) && !kod && !/^\\n["'`]/.test(s.slice(i))){ o+='\n'; i+=2; continue; }
+        if(/^(\\_){2,}/.test(s.slice(i))){ m=/^(\\_)+/.exec(s.slice(i)); o+='_'.repeat(m[0].length/2); i+=m[0].length; continue; } }
+      if(c==='^' && !kod && /[\p{L}\p{N})\]°²³]$/u.test(o||ONK)){
+        m=/^\^(\{|\([^()^\n]{1,14}\)|[-−+]?\d{1,3}(?![.,]?\d)|\\circ|\\degree|[a-zA-Z](?!\p{L}))/u.exec(s.slice(i));
+        if(m){ var q=new Oku(s); q.i=i+1; var us; if(m[1]==='{'||m[1][0]==='\\') us=q.arg(); else { us=m[1].replace(/^\((.*)\)$/,'$1'); q.i=i+1+m[1].length; } if(us==='o' && /\d$/.test(o)) us='°'; o+=ust(us); i=q.i; continue; } }
+      o+=c; i++; }
+    return toparla(o); }
+
+  function hasar(s){ /* JSON çözülürken bozulan komutlar: \text → sekme+ext … */
+    if(!/[\t\f\x08\r\n]/.test(s)) return s;
+    return s.replace(/\t(?=(?:ext(?:bf|it|rm)?\{|imes(?![a-zçğıöşü])|heta(?![a-z])|riangle(?![a-z])|frac(?:\{|\d)|an(?:\s*\(|\s*\\|\^)|o(?=\s*[\d\\])))/g,'\\t')
+      .replace(/\f(?=(?:rac(?:\{|\d)|orall))/g,'\\f').replace(/\x08(?=(?:eta(?![a-z])|egin\{|ar\{|inom\{|oxed\{|ullet|ig))/g,'\\b')
+      .replace(/\r(?=(?:ightarrow|ight[)\]}|.\\]|ho(?![a-z])|angle|floor|ceil|brace|m\{))/g,'\\r').replace(/\n(?=(?:eq(?![a-zçğıöşü])|otin(?![a-z])))/g,'\\n').replace(/[\f\x08]/g,''); }
+  var BAG=/(?:https?:\/\/|www\.)[^\s<>"'$\\]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
+  function parca(s){ /* bağlantı ve e-postaya dokunmadan */
+    var l=[], y=s.replace(BAG,function(t){ l.push(t); return '\uE006'+(l.length-1)+'\uE007'; }); if(!l.length) return parcaIc(s);
+    return parcaIc(y).replace(/\uE006(\d+)\uE007/g,function(_,n){ return l[+n]; }); }
+  function parcaIc(s){ /* etiketsiz metin parçası */
+    s=hasar(s);
+    if(/[\u{1D400}-\u{1D7FF}ℎ]/u.test(s)) s=s.replace(/[\u{1D400}-\u{1D7FF}ℎ]/gu,function(c){ return c.normalize('NFKC'); });
+    if(!/[$\\^_]/.test(s)) return s;
+    s=s.replace(/\\\\(?=([A-Za-z]{2,}))/g,function(t,a){ return komutAdi(a)?'\\':t; }).replace(/\\\\(?=[()\[\]])/g,'\\');
+    var kod=kodMu(s), o=[], sak=function(x){ o.push(duzMat(x).trim()); return '\uE000'+(o.length-1)+'\uE001'; };
+    s=s.replace(/\$\$([\s\S]{1,900}?)\$\$/g,function(t,a){ return (komutVar(a)||!/\p{L}{4,}/u.test(a)||/[\^_=]/.test(a))?sak(a):t; })
+       .replace(/\\\[([\s\S]{1,900}?)\\\]/g,function(t,a){ return sak(a); }).replace(/\\\(([\s\S]{1,900}?)\\\)/g,function(t,a){ return sak(a); });
+    if(s.indexOf('$')>=0){ var r='', i=0, d=s.replace(/\\\$/g,'\uE002');
+      while(i<d.length){ if(d[i]!=='$'){ r+=d[i++]; continue; }
+        var j=d.indexOf('$',i+1); if(j<0){ r+=d.slice(i); break; }
+        var ic=d.slice(i+1,j);
+        if((!kod||komutVar(ic)) && matMi(ic,d[i-1]||'',d[j+1]||'',d.slice(Math.max(0,i-6),i))){ r+=sak(ic.replace(/\uE002/g,'\\$')); i=j+1; } else { r+=d[i++]; } }
+      s=r.replace(/\uE002/g,kod?'\\$':'$'); if(!kod) s=s.replace(/\$(?=[A-Za-z]\w?[\^_][{\d][^$]*$)/,'');
+      if(komutVar(s)) s=s.replace(/\$(?=[^$\n]{0,60}?\\(?:frac|text|times|cdot|sqrt|mathrm|circ|div|le|ge|pi)(?![a-z]))/g,''); }
+    if(!kod) s=s.replace(/(\d)\s*\^\{?o\}?(?=\s*[CF](?![A-Za-z]))/g,'$1°');
+    s=serbest(s);
+    var KK=/[⁄√]/;
+    return s.replace(/\uE000(\d+)\uE001/g,function(t,n,yr,b){ var x=o[+n], a=b[yr-1]||'', c=b[yr+t.length]||'', e=a==='\uE001'?/\uE000(\d+)\uE001$/.exec(b.slice(0,yr)):null;
+      var on=(e&&(KK.test(o[+e[1]])||KK.test(x)))||(/[\p{L}\p{N})]/u.test(a)&&KK.test(x)&&/^\S*[⁄√]/.test(x)), ar=/[\p{L}\p{N}(%°]/u.test(c)&&/[⁄√]\S*$/.test(x); return (on?' ':'')+x+(ar?' ':''); }); }
+  var ETK='a|abbr|article|aside|audio|b|big|blockquote|br|button|caption|center|circle|cite|code|col|colgroup|dd|defs|del|details|dfn|div|dl|dt|ellipse|em|figcaption|figure|font|footer|g|h[1-6]|header|hr|i|iframe|img|input|ins|kbd|label|li|line|linearGradient|main|mark|marker|nav|ol|option|p|path|polygon|polyline|pre|progress|q|radialGradient|rect|s|samp|script|section|select|small|source|span|stop|strike|strong|style|sub|summary|sup|svg|table|tbody|td|text|textarea|tfoot|th|thead|title|tr|tspan|tt|u|ul|use|var|video|wbr|html|head|body|link|meta|foreignObject|image|animate|animateTransform|clipPath|mask|pattern|filter';
+  var ETIKET2=new RegExp('<\\/?(?:'+ETK+')(?=[\\s/>])(?:\\s*[\\w:@.-]+\\s*=\\s*(?:"[^"]*"|\'[^\']*\'|[^\\s"\'>]+)|\\s+(?:open|hidden|reversed|nowrap|disabled|checked|selected|controls|autoplay|loop|muted|required|readonly|allowfullscreen|defer|async|contenteditable|itemscope|inert|novalidate)(?=[\\s/>]))*\\s*\\/?>|<!--[\\s\\S]*?-->|<!doctype[^>]*>','gi');
+  function parcala(s,f){ /* etiketlere ve kod kutularına dokunmadan metin parçalarını dolaş */
+    var o='', son=0, m, kap=0; ETIKET2.lastIndex=0; var bas='';
+    var yaz=function(x){ if(!x) return; if(kap) o+=x; else bas+=x; }, onk='', dok=function(){ if(bas){ ONK=onk; try{ o+=f(bas); } finally { ONK=''; } onk=bas.slice(-1); bas=''; } };
+    while((m=ETIKET2.exec(s))){ yaz(s.slice(son,m.index)); son=m.index+m[0].length; dok(); o+=m[0]; if(!/^<\/?(?:i|b|em|strong|span|u|font)\b/i.test(m[0])) onk='';
+      var k=/^<(\/?)(script|style|pre|code|kbd|samp|textarea|svg)\b/i.exec(m[0]); if(k && !/\/>$/.test(m[0])) kap=Math.max(0,kap+(k[1]?-1:1)); }
+    yaz(s.slice(son)); dok(); return o; }
+  function etiketli(s){ if(s.indexOf('<')<0) return false; ETIKET2.lastIndex=0; return ETIKET2.test(s); }
+  /* "a<b olduğuna göre" gibi küçüktür işaretleri etiket sanılıp yazıyı yutmasın */
+  var ETK1=new RegExp('^(?:'+ETK+')$','i'), YARIM=new RegExp('<(?:'+ETK+')\\s+[\\w:-]+\\s*=[^<>]*$|<\\/[a-z0-9]*$|<(?:div|span|table|strong|section|details)\\s*$','i');
+  function kacis(s){ if(s.indexOf('<')<0) return s; s=s.replace(YARIM,''); var kc=s.toLowerCase(); s=s.replace(/<\/?([a-z][\w-]*)(?:\s[^<>]*)?>/gi,function(t,a){ return !ETK1.test(a)&&kc.indexOf('</'+a.toLowerCase()+'>')>=0?'':t; }); var o='', son=0, m; ETIKET2.lastIndex=0; while((m=ETIKET2.exec(s))){ o+=s.slice(son,m.index).replace(/</g,'&lt;')+m[0]; son=m.index+m[0].length; } return o+s.slice(son).replace(/</g,'&lt;'); }
+
+  var OZEL=/[$\\^_\t\f\x08]|[\u{1D400}-\u{1D7FF}ℎ]|[\r\n](?:eq|otin|ight|ho\b)/u;
+  function duz(s){ if(typeof s!=='string' || !s) return s; if(!OZEL.test(s)) return s;
+    try{ if(etiketli(s)){ HTMLDE=true; try{ return parcala(s,parca); } finally { HTMLDE=false; } } return parca(s); }catch(e){ return s; } }
+
+  /* düz yazıdaki kesir/kök/üsleri güzel gösterime çevirir (HTML) */
+  function esci(x){ return x.replace(/"/g,'&quot;'); }
+  function ters(s,m){ var o=''; for(var i=0;i<s.length;i++) o+=m[s[i]]||s[i]; return o; }
+  function kapan(s,i){ var n=0; for(;i<s.length;i++){ if(s[i]==='(') n++; else if(s[i]===')' && --n===0) return i; } return -1; }
+  function acan(s,i){ var n=0; for(;i>=0;i--){ if(s[i]===')') n++; else if(s[i]==='(' && --n===0) return i; } return -1; }
+  var TEK=/[\p{L}\p{N}\p{M}.,°′²³¹⁰⁴-⁹⁺⁻₀-₉√%]/u;
+  function gorselP(s,d){ d=d||0; if(d>8) return s;
+    var i, g;
+    /* kesir */
+    while((i=s.indexOf('⁄'))>=0){ var a,b,sol,sag;
+      if(s[i-1]===')'){ a=acan(s,i-1); if(a<0) a=i; sol=s.slice(a+1,i-1); if(a>0 && s[a-1]==='√'){ a--; sol='√('+sol+')'; } } else { a=i; while(a>0 && TEK.test(s[a-1])) a--; sol=s.slice(a,i); g=/^[.,]+/.exec(sol); if(g){ a+=g[0].length; sol=sol.slice(g[0].length); } }
+      if(s[i+1]==='('){ b=kapan(s,i+1); if(b<0) b=i; sag=s.slice(i+2,b); b++; } else { b=i+1; while(b<s.length && TEK.test(s[b])) b++; sag=s.slice(i+1,b); g=/[.,]+$/.exec(sag); if(g){ b-=g[0].length; sag=sag.slice(0,-g[0].length); } }
+      if(!sol||!sag){ s=s.slice(0,i)+'/'+s.slice(i+1); continue; }
+      var z=s.slice(a,b);
+      s=s.slice(0,a)+koy(z,'<span class="zk" data-z="'+nit(z)+'"><span class="zk-u">'+gorselP(sol,d+1)+'</span><span class="zk-a">'+gorselP(sag,d+1)+'</span></span>')+s.slice(b); }
+    /* kök */
+    i=0; while((i=s.indexOf('√',i))>=0){ var e, ic;
+      if(s[i+1]==='('){ e=kapan(s,i+1); if(e<0){ i++; continue; } ic=s.slice(i+2,e); e++; } else { g=/^(?:\uE004\d+\uE005|[\p{L}\p{N}]+(?:[.,]\d+)?)/u.exec(s.slice(i+1)); if(!g){ i++; continue; } if(!/^[\d\uE004]/.test(g[0])) g=[g[0][0]]; ic=g[0]; e=i+1+ic.length; if(/[²³¹⁰⁴-⁹⁽]/.test(s[e]||'')){ i++; continue; } }
+      var y=koy(s.slice(i,e),'<span class="zr'+(/⁄|"zk"/.test(ic)||/\uE004/.test(ic)&&acik(ic).indexOf('⁄')>=0?' zr-b':'')+'" data-z="'+nit(s.slice(i,e))+'"><span class="zr-s">√</span><span class="zr-i">'+gorselP(ic,d+1)+'</span></span>'); s=s.slice(0,i)+y+s.slice(e); i+=y.length; }
+    s=s.replace(/((?:[^\s\u0305]\u0305)+)/gu,function(t){ return koy(t,'<span class="zo" data-z="'+nit(t)+'">'+t.replace(/\u0305/g,'')+'</span>'); })
+       .replace(/((?:[^\s\u0332<>]\u0332\s?)+)/gu,function(t){ var b=/\s$/.test(t)?' ':''; t=t.trim(); return koy(t,'<u data-z="'+nit(t)+'">'+t.replace(/\u0332/g,'')+'</u>')+b; });
+    s=s.replace(new RegExp('⁽([^⁽⁾\\n]{1,60})⁾|(['+USL+']+)','gu'),function(t,p,u){ if(u && /^[²³¹]$/.test(u)) return t; return koy(t,'<sup class="zu" data-z="'+nit(t)+'">'+gorselP(p||ters(u,USG),d+1)+'</sup>'); })
+       .replace(new RegExp('₍([^₍₎\\n]{1,60})₎|(['+ALL+']+)','gu'),function(t,p,u){ return koy(t,'<sub class="za" data-z="'+nit(t)+'">'+(p||ters(u,ALG))+'</sub>'); });
+    return s; }
+  var yer=[];
+  function koy(z,h){ return '\uE004'+yer.push({z:acik(z),h:h})+'\uE005'; }
+  function acik(z){ var n=0; while(z.indexOf('\uE004')>=0 && n++<12) z=z.replace(/\uE004(\d+)\uE005/g,function(_,k){ return yer[k-1].z; }); return z; }
+  function nit(z){ return esci(acik(z)); }
+  function gorselMetin(s){ if(!GOR.test(s)) return s; yer=[]; var o=gorselP(s), n=0; while(o.indexOf('\uE004')>=0 && n++<14) o=o.replace(/\uE004(\d+)\uE005/g,function(_,k){ return yer[k-1].h; }); return o; }
+  var GOR=new RegExp('[⁄√\u0305\u0332⁽₍'+USL.replace(/[¹²³]/g,'')+ALL+']|[¹²³]{2}','u');
+
+  function bicim(s,html){ /* görünen markdown işaretleri */
+    if(!/[*`#]|^\s*[-]{3,}\s*$/m.test(s) || kodMu(s)) return s;
+    var B=html?'<b>$2</b>':'$2';
+    return s.replace(/```[a-z]*\n?/gi,'').replace(/(^|\n)[ \t]*(?:#{2,6}[ \t]+(?=\S)|#[ \t]+(?=[\p{Lu}\d*]))/gu,'$1')
+      .replace(/(^|[^\p{L}\p{N}*])\*\*\*([^\s*](?:[^*\n]*[^\s*])?)\*\*\*(?!\*)/gu,'$1'+B).replace(/(^|[^\p{L}\p{N}*])\*\*([^\s*](?:[^*\n]*[^\s*])?)\*\*(?!\*)/gu,'$1'+B)
+      .replace(/(^|[\s(“"'])\*([^\s*](?:[^*\n]*[^\s*])?)\*(?=[\s).,;:!?”"']|$)/g,'$1$2').replace(/(^|\n)[ \t]*\*[ \t]+(?=[^\s\d=+\-×·÷*/(])/g,function(t,a,yr,b){ return a||/\n[ \t]*\*[ \t]/.test(b)?a+'• ':t; }).replace(/`([^`\n]{1,60})`/g,'$1'); }
+  function etiketYazi(s){ /* düz yazı olarak görünen <b>…</b>, <sup>2</sup> */
+    if(s.indexOf('<')<0 && !/&(?:nbsp|amp|lt|gt|quot|#39);/.test(s)) return s; if(/\b(html|css|etiket|tag)\b/i.test(s) || kodMu(s)) return s;
+    return s.replace(/<sup>([^<]{1,12})<\/sup>/gi,function(_,a){ return ust(a); }).replace(/<sub>([^<]{1,12})<\/sub>/gi,function(_,a){ return alt(a); }).replace(/<br\s*\/?>/gi,'\n')
+      .replace(/<(b|strong|i|em|u|mark|span|small|p)(?:\s[^<>]*)?>([^<]*)<\/\1>/gi,'$2').replace(/&nbsp;/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&'); }
+
+  /* HTML olarak basılacak metin */
+  function goster(s){ if(s===null||s===undefined) return ''; s=String(s); try{ s=kacis(s); HTMLDE=true; try{ if(OZEL.test(s)) s=parcala(s,parca); return parcala(s,function(x){ return gorselMetin(bicim(x,true)); }); } finally { HTMLDE=false; } }catch(e){ return s; } }
+  function kac(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function guvenli(h){ return h.replace(/<\/(?:span|sup|sub|u|b)>|<b>|<(?:span|sup|sub|u)(?: class="[a-z -]+")?(?: data-z="[^"]*")?>/g,'').indexOf('<')<0; }
+  function gosterDuz(s){ s=etiketYazi(String(s===null||s===undefined?'':s)); var h=goster(kac(s)); return guvenli(h)?h:kac(duz(s)); } /* girdi düz metinse */
+  function geri(h){ /* güzel gösterimi kopyalama/okuma için düz yazıya döndür */
+    if(typeof h!=='string' || h.indexOf('data-z')<0) return h; try{ var d=document.implementation.createHTMLDocument('').createElement('div'); d.innerHTML=h; Array.prototype.slice.call(d.querySelectorAll('[data-z]')).forEach(function(e){ if(d.contains(e)) e.replaceWith(e.getAttribute('data-z')); }); return d.innerHTML; }catch(e){ return h; } }
+
+  /* Şıklar: rozet zaten A, B, C yazıyorsa metindeki "A) " tekrarı kalksın (hepsi sırayla başlıyorsa) */
+  function siklar(l){ if(!Array.isArray(l) || l.length<2 || !l.every(function(x){ return typeof x==='string'; })) return l;
+    var re=function(i){ var h='ABCDEF'[i]; return new RegExp('^\\s*(?:<(?:b|strong)>)?\\s*(?:\\*\\*)?\\(?['+h+h.toLowerCase()+'](?:\\s*\\)|[.:](?=\\s|\\d|\\*)|\\s+[-–](?=\\s\\S{2})|(?:<\\/(?:b|strong)>)(?=\\s))(?:\\*\\*)?(?:<\\/(?:b|strong)>)?\\s*(?=\\S)'); };
+    if(l.length>6 || !l.every(function(x,i){ return re(i).test(x); })) return l; return l.map(function(x,i){ return x.replace(re(i),''); }); }
+  function derin(v,ad){ if(typeof v==='string') return /^(https?:|data:)/.test(v)||/svg|link|url|renk|color/i.test(ad||'')?v:duz(v);
+    if(Array.isArray(v)){ v=v.map(function(x){ return derin(x,ad); }); return /^(secenekler|secenek|siklar|şıklar|options|choices)$/i.test(ad||'')?siklar(v):v; }
+    if(v && typeof v==='object'){ var o={}; Object.keys(v).forEach(function(k){ o[k]=derin(v[k],k); }); return o; } return v; }
+  function nKomut(t,yr,uz){ /* \ne, \nu: satır başı mı, komut mu? */
+    var ar=t[yr+uz]||'', bas=t.lastIndexOf('"',yr), on=t.slice(Math.max(0,bas),yr), tek=(on.split('$').length-1)%2===1; if(/[\p{L})."']/u.test(ar)) return false; return tek||(/\s$/.test(on)&&/[\s\\{\d]/.test(ar)); }
+  function onar(t){ /* JSON metninde tek ters bölülü LaTeX komutları */
+    return String(t).replace(/\\(\\|u[0-9a-fA-F]{4}|[A-Za-z]+|[\s\S])/g,function(m,a,yr,tum){ if(a==='\\'||a[0]==='u'&&/^u[0-9a-fA-F]{4}$/.test(a)) return m; if(/^[A-Za-z]/.test(a)){ if(komutAdi(a) && a!=='nabla' && a!=='not' && a!=='tt' && (!/^n(?!eq$|otin$)/.test(a) || nKomut(tum,yr,m.length))) return '\\'+m; if(/^[bfnrt]/.test(a)){ return m; } return '\\'+m; } if(a==='"'||a==='/') return m; return '\\'+m; }); }
+  function yapayMetin(t){ /* yapay zekâ cevabı: kaydedilmeden önce düz yazıya */
+    var s=String(t), k=s.trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'');
+    if(/^[\[{]/.test(k)){ var o=null; try{ o=JSON.parse(onar(k)); }catch(e){} if(o===null){ try{ o=JSON.parse(k); }catch(e){} } if(o!==null && typeof o==='object') return JSON.stringify(derin(o,'')); return /^\[\s*[\[{"\]\d-]|^\{\s*"/.test(k)?onar(s):duz(s); }
+    if(/"\s*:\s*["\[{]/.test(k) && /[\[{]/.test(k)) return onar(s);
+    return duz(s); }
+
+  function paylas(t){ return /\$[^$\n]+\$|\\[A-Za-z]{2,}/.test(t)?duz(t):t; } /* kopyala/paylaş: yalnız gerçek matematik kodu varsa */
+  window.ZYAZI={ duz:duz, goster:goster, gosterDuz:gosterDuz, geri:geri, siklar:siklar, derin:derin, onar:onar, yapayMetin:yapayMetin, kacis:kacis, surum:1 };
+  var KAPALI=false; try{ KAPALI=localStorage.getItem('zyazi_kapali')==='1'; }catch(e){}
+  if(KAPALI){ var ay=function(x){ return x===null||x===undefined?'':x; }; window.ZYAZI.duz=window.ZYAZI.goster=window.ZYAZI.geri=window.ZYAZI.kacis=window.ZYAZI.siklar=ay; window.ZYAZI.gosterDuz=kac; window.ZYAZI.derin=ay; return; }
+
+  /* ---- görünüm: eğik yazı yok, kesir/kök düzgün ---- */
+  var CSS='*,*::before,*::after{font-style:normal !important}'
+    +'.ai-body [style*="font-family"],.content-html [style*="font-family"],.konu-cikti [style*="font-family"]{font-family:inherit !important}'
+    +'.zk{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.18;margin:0 .14em;font-size:.92em;white-space:nowrap;text-indent:0}.zk-u{display:block;padding:0 .28em .06em;border-bottom:.09em solid currentColor}.zk-a{display:block;padding:.06em .28em 0}.zk .zk{font-size:.86em}'
+    +'.zr{white-space:nowrap}.zr-i{border-top:.09em solid currentColor;padding:.04em .12em 0 .08em}.zr-b{display:inline-flex;align-items:stretch;vertical-align:middle;margin:0 .1em}.zr-b>.zr-s{position:relative;flex:none;width:.8em;font-size:1em;text-indent:-999em;overflow:visible;line-height:1}.zr-b>.zr-s::before,.zr-b>.zr-s::after{content:"";position:absolute;bottom:0;width:0}.zr-b>.zr-s::before{left:.52em;top:0;border-left:.09em solid currentColor;transform:skewX(-12deg)}.zr-b>.zr-s::after{left:.12em;top:62%;border-left:.12em solid currentColor;transform:skewX(20deg)}.zr-b>.zr-i{display:inline-block;padding:.12em .1em .02em}.zo{text-decoration:overline;text-decoration-thickness:.08em}'
+    +'sup.zu,sub.za{font-size:.7em;line-height:0;position:relative;vertical-align:baseline;font-weight:inherit;color:inherit}sup.zu{top:-.5em}sub.za{bottom:-.22em}';
+  function stil(d){ try{ if(!d||!d.head&&!d.documentElement||d.getElementById('zyazi-stil')) return; var e=d.createElement('style'); e.id='zyazi-stil'; e.textContent=CSS; (d.head||d.documentElement).appendChild(e); }catch(e){} }
+
+  /* ---- ekrandaki yazıyı gösterim anında düzelt ---- */
+  var HIZLI=/[$\\^⁄√`⁽₍\u0305\u0332\f\x08]|\t(?:ext|imes|heta|frac)|\*\S|(?:^|\n)\s*[*#]+\s|_[\d{a-z]|<\/?[a-z]|&(?:nbsp|lt|gt|amp|quot|#39);|[⁰⁴-⁹⁺⁻₀-₉]|[\u{1D400}-\u{1D7FF}ℎ]/u;
+  var ATLA=/^(SCRIPT|STYLE|TEXTAREA|PRE|CODE|KBD|SAMP|NOSCRIPT|TEMPLATE|IFRAME)$/;
+  function reactMi(p){ for(var k in p){ if(k.indexOf('__reactFiber$')===0||k.indexOf('__reactContainer$')===0){ for(var j in p){ if(j.indexOf('__reactProps$')===0) return !(p[j] && p[j].dangerouslySetInnerHTML); } return true; } } return false; }
+  function dugum(n){ var v=n.nodeValue; if(!v || v.length<2 || !HIZLI.test(v)) return; var p=n.parentElement; if(!p) return;
+    var svg=false; for(var q=p,s=0;q&&s<60;q=q.parentElement,s++){ if(ATLA.test(q.tagName)) return; if(q.isContentEditable||(q.hasAttribute&&(q.hasAttribute('data-z')||q.hasAttribute('data-zham')))) return; if(q.namespaceURI==='http://www.w3.org/2000/svg') svg=true; }
+    var t=bicim(duz(etiketYazi(v)),false);
+    if(svg || /^(OPTION|TITLE)$/.test(p.tagName) || reactMi(p)){ if(t!==v) n.nodeValue=t; return; }
+    var h=goster(kac(etiketYazi(v)));
+    if(h.indexOf('<')<0 || !guvenli(h)){ if(t!==v) n.nodeValue=t; return; }
+    var k=n.ownerDocument.createElement('span'); k.innerHTML=h; var f=n.ownerDocument.createDocumentFragment(); 
+    if(getComputedStyle(p).display.indexOf('flex')>=0||getComputedStyle(p).display.indexOf('grid')>=0){ f.appendChild(k); } else { while(k.firstChild) f.appendChild(k.firstChild); }
+    p.replaceChild(f,n); }
+  function tara(k){ if(!k) return; try{ if(k.nodeType===3){ dugum(k); return; } if(k.nodeType!==1 && k.nodeType!==9 && k.nodeType!==11) return; var d=k.ownerDocument||k, w=d.createTreeWalker(k,4,null), l=[], n; while((n=w.nextNode())) if(HIZLI.test(n.nodeValue||'')) l.push(n); l.forEach(function(x){ try{ dugum(x); }catch(e){} }); }catch(e){} }
+  function bagla(d){ try{ if(!d || d.__zyazi) return; d.__zyazi=1; stil(d); tara(d.documentElement);
+    new (d.defaultView||window).MutationObserver(function(l){ for(var i=0;i<l.length;i++){ var m=l[i]; if(m.type==='characterData') { try{ dugum(m.target); }catch(e){} } else for(var j=0;j<m.addedNodes.length;j++) tara(m.addedNodes[j]); } }).observe(d.documentElement,{subtree:true,childList:true,characterData:true}); }catch(e){} }
+  window.ZYAZI.tara=tara; window.ZYAZI.bagla=bagla; window.ZYAZI.stil=stil;
+  bagla(document);
+
+  /* ---- yapay zekâ cevabı: kaynağında onar (yeni kayıtlar baştan temiz) ---- */
+  if(window.fetch){ var F=window.fetch.bind(window); window.fetch=function(u,o){ var ad=''; try{ ad=typeof u==='string'?u:(u&&u.url)||String(u||''); }catch(e){}
+      var p=F(u,o); if(ad.indexOf(':generateContent')<0) return p;
+      return p.then(function(r){ if(!r || !r.ok) return r; return r.clone().json().then(function(d){ var degisti=false;
+          (d.candidates||[]).forEach(function(c){ var ps=c&&c.content&&c.content.parts; if(!Array.isArray(ps)||!ps.length) return;
+            if(ps.length>1 && ps.every(function(x){ return x && typeof x.text==='string' && !x.thought && Object.keys(x).length===1; })){ c.content.parts=ps=[{text:ps.map(function(x){ return x.text; }).join('')}]; degisti=true; }
+            ps.forEach(function(x){ if(x && typeof x.text==='string' && !x.thought){ var y=x.text; try{ y=yapayMetin(x.text); }catch(e){} if(y!==x.text){ x.text=y; degisti=true; } } }); });
+          if(!degisti) return r; var h={'Content-Type':'application/json'}; return new Response(JSON.stringify(d),{status:r.status,statusText:r.statusText,headers:h}); }).catch(function(){ return r; }); }); }; }
+
+  /* elle seçilip kopyalanan kesir ve kök anlamını yitirmesin */
+  function secim(){ var se=window.getSelection&&window.getSelection(); if(!se||!se.rangeCount||se.isCollapsed) return null; var k=document.implementation.createHTMLDocument('').createElement('div'); for(var i=0;i<se.rangeCount;i++) k.appendChild(k.ownerDocument.importNode(se.getRangeAt(i).cloneContents(),true));
+    if(!k.querySelector('[data-z]')) return null; k.innerHTML=geri(k.innerHTML); var html=k.innerHTML; k.innerHTML=html.replace(/<\/t[dh]>/gi,function(m){ return ' '+m; }).replace(/<br\s*\/?>|<\/(?:p|div|h[1-6]|li|tr|button)>/gi,function(m){ return m+'\n'; });
+    return { html:html, metin:k.textContent.replace(/[ \t]+/g,' ').replace(/ ?\n[ \n]*/g,'\n').trim() }; }
+  window.ZYAZI.secim=secim;
+  document.addEventListener&&document.addEventListener('copy',function(e){ try{ if(e.defaultPrevented||!e.clipboardData||/^(INPUT|TEXTAREA)$/.test((e.target||{}).tagName||'')) return; var x=secim(); if(!x) return; e.clipboardData.setData('text/plain',x.metin); e.clipboardData.setData('text/html',x.html); e.preventDefault(); }catch(_){} });
+
+  /* ---- kopyala / paylaş / sesli oku / yazdırma penceresi ---- */
+  try{ if(navigator.clipboard && navigator.clipboard.writeText){ var C=navigator.clipboard.writeText.bind(navigator.clipboard); navigator.clipboard.writeText=function(t){ return C(typeof t==='string'?paylas(t):t); }; } }catch(e){}
+  try{ if(navigator.share){ var S=navigator.share.bind(navigator); navigator.share=function(o){ if(o && typeof o.text==='string' && paylas(o.text)!==o.text) o=Object.assign({},o,{text:paylas(o.text)}); return S(o); }; } }catch(e){}
+  try{ if(window.speechSynthesis){ var SP=window.speechSynthesis, sp=SP.speak.bind(SP); SP.speak=function(u){ try{ var t=u.text, y=duz(t).replace(/⁄/g,' bölü ').replace(/√/g,' karekök ').replace(/[\u0305\u0332]/g,''); if(y!==t) u.text=y; }catch(e){} return sp(u); }; } }catch(e){}
+  try{ var W=window.open; window.open=function(u,ad,oz){ try{ if(typeof u==='string' && /^(https:\/\/(wa\.me|api\.whatsapp\.com)|whatsapp:)/.test(u)) u=u.replace(/([?&]text=)([^&]*)/,function(t,a,b){ try{ var x=decodeURIComponent(b), y=paylas(x); return y===x?t:a+encodeURIComponent(y); }catch(e){ return t; } }); }catch(e){}
+      var w=arguments.length>2?W.call(window,u,ad,oz):arguments.length>1?W.call(window,u,ad):W.call(window,u);
+      if(w && (!u||u==='about:blank')) [0,120,450,1500].forEach(function(ms){ setTimeout(function(){ try{ stil(w.document); tara(w.document.body); }catch(e){} },ms); });
+      return w; }; }catch(e){}
+})();
+</script>
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://baris-ogretmen.github.io/de-i-im-koleji-dijital-e-itim-sistemi/">
 <meta name="description" content="Değişim Koleji (Beylikdüzü) okul sistemi: ödevler, yoklama, mesajlar, deneme sonuçları ve gelişim raporları. Veli, öğrenci ve öğretmen girişi.">
@@ -69,7 +387,18 @@
 
 <script>(function(){try{var a=JSON.parse(localStorage.getItem('zarac')||'{}')||{};var h=document.documentElement;h.classList.add('zarac-gizli');['robot','anahtar','ayar','yukari','aiuyari','yukle','mod','lisans'].forEach(function(k){if(a[k])h.classList.add('zg-'+k);});}catch(e){}})();</script>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Andika:wght@400;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Andika:wght@400;700&family=Nunito:wght@400;600;700;800;900&display=swap');
+/* v102 · soru ve konu yazıları: düz, okunaklı; geniş tablo ve resim telefonda taşmaz */
+.zsoru, .konu-cikti { font-family:'Nunito','Inter',sans-serif; }
+.konu-cikti { overflow-wrap:break-word; }
+.konu-cikti *:not(i):not([class*="fa-"]) { font-family:inherit !important; }
+.konu-cikti > * { max-width:100%; }
+.konu-cikti img, .konu-cikti svg, .konu-cikti video { max-width:100%; height:auto; }
+.konu-cikti table { display:block; overflow-x:auto; border-collapse:collapse; max-width:100%; }
+.konu-cikti td, .konu-cikti th { border:1px solid #cbd5e1; padding:5px 9px; }
+.konu-cikti p { margin:0 0 .55em; }
+.konu-cikti ul { list-style:disc; padding-left:1.3em; margin:.3em 0 .7em; } .konu-cikti ol { list-style:decimal; padding-left:1.5em; margin:.3em 0 .7em; }
+.konu-cikti h1, .konu-cikti h2, .konu-cikti h3, .konu-cikti h4 { font-weight:900; font-size:1.18em; line-height:1.35; margin:.7em 0 .35em; }
 
 body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; color: #1f2937; -webkit-tap-highlight-color: transparent; }
 /* v48 · ZİRVE ARAÇLAR: yüzen düğme/pencereler varsayılan GİZLİ — Ayarlar → 🧰 Araçlar'dan tek tek açılır */
@@ -2555,7 +2884,7 @@ const SinavUret = ({ apiKey, modelName }) => {
     if(!sorular)return;
     let h='<html><head><meta charset="utf-8"><title>'+ders+' - '+konu+'</title><style>body{font-family:Arial,sans-serif;padding:26px;color:#111;line-height:1.5}h1{font-size:18px;margin:0}h2{font-size:13px;color:#555;font-weight:normal;margin:4px 0 18px}.s{margin:12px 0;page-break-inside:avoid}.o{margin-left:18px}.cev{margin-top:26px;border-top:1px solid #ccc;padding-top:10px;font-size:12px;color:#333}@media print{.no{display:none}}</style></head><body>';
     h+='<h1>Değişim Koleji — '+sinif+' · '+ders+'</h1><h2>Konu: '+konu+' · '+sorular.length+' soru · Ad Soyad: .........................</h2>';
-    sorular.forEach((q,i)=>{ h+='<div class="s"><b>'+(i+1)+') '+(q.soru||'')+'</b>'; (q.secenekler||[]).forEach((o,j)=>{ h+='<div class="o">'+harf[j]+') '+o+'</div>'; }); h+='</div>'; });
+    sorular.forEach((q,i)=>{ h+='<div class="s"><b>'+(i+1)+') '+zyH(q.soru||'')+'</b>'; zyS(q.secenekler).forEach((o,j)=>{ h+='<div class="o">'+harf[j]+') '+zyH(o)+'</div>'; }); h+='</div>'; });
     h+='<div class="cev"><b>Cevap Anahtarı:</b> '+sorular.map((q,i)=>(i+1)+'-'+harf[q.dogru||0]).join('&nbsp;&nbsp;')+'</div>';
     h+='<button class="no" onclick="window.print()" style="margin-top:20px;padding:10px 22px;font-size:14px;cursor:pointer">🖨️ Yazdır / PDF</button></body></html>';
     const w=window.open('','_blank'); if(w){ w.document.write(h); w.document.close(); } else { alert('Açılır pencere engellendi.'); }
@@ -2578,8 +2907,8 @@ const SinavUret = ({ apiKey, modelName }) => {
         <button onClick={yazdir} className="w-full bg-slate-700 hover:bg-slate-800 text-white font-black py-2.5 rounded-lg text-sm mb-3"><i className="fa-solid fa-print mr-1"></i>Yazdır / PDF olarak kaydet</button>
         <div className="space-y-3">{sorular.map((q,i)=>(
           <div key={i} className="bg-white border border-slate-200 rounded-xl p-3">
-            <p className="font-black text-slate-700 text-sm mb-2">{i+1}) {q.soru}</p>
-            <div className="space-y-1">{(q.secenekler||[]).map((o,j)=>(<div key={j} className={`text-[13px] px-2 py-1 rounded ${j===(q.dogru||0)?'bg-emerald-100 text-emerald-800 font-bold':'text-slate-600'}`}>{harf[j]}) {o} {j===(q.dogru||0)?' ✓':''}</div>))}</div>
+            <p className="font-black text-slate-700 text-sm mb-2 zsoru">{i+1}) <ZyMetin metin={q.soru} /></p>
+            <div className="space-y-1 zsoru">{zyS(q.secenekler).map((o,j)=>(<div key={j} className={`text-[13px] px-2 py-1 rounded ${j===(q.dogru||0)?'bg-emerald-100 text-emerald-800 font-bold':'text-slate-600'}`}>{harf[j]}) <ZyMetin metin={o} /> {j===(q.dogru||0)?' ✓':''}</div>))}</div>
           </div>
         ))}</div>
       </div>}
@@ -4502,6 +4831,25 @@ const VeliIletisim = ({ ogrenciler, apiKey, modelName }) => {
 /* ============================================================================
    ÖĞRENCİ KONU ÇALIŞMA — sınıfa göre Maarif müfredatı; konuya dokun → renkli özet + etkinlik
    ============================================================================ */
+/* v102 · yazı yardımcıları: görünen matematik kodu ve çift şık harfi kalmasın (kayıtlı veriye dokunmaz) */
+const zyD = (t) => { try{ return typeof t==='string' && window.ZYAZI ? window.ZYAZI.duz(t) : t; }catch(e){ return t; } };
+const zyS = (l) => { try{ return Array.isArray(l) && window.ZYAZI ? window.ZYAZI.siklar(l) : (l||[]); }catch(e){ return l||[]; } };
+const zyH = (h) => { try{ return window.ZYAZI ? window.ZYAZI.goster(h) : h; }catch(e){ return h; } };
+const ZyMetin = ({ metin }) => { /* soru/şık yazısı: kesir, kök, üs düzgün */
+  const s = String(metin==null?'':metin); let g = '';
+  try { g = !window.ZYAZI ? '' : /<(?:strong|em|b|i|mark|span|u|br|sup|sub)\b/i.test(s) ? zyH(zYzHtml(s)) : window.ZYAZI.gosterDuz(s); } catch (e) { g = ''; }
+  return g && g.indexOf('<') >= 0 ? <span dangerouslySetInnerHTML={{ __html: g }}></span> : <span>{zyD(s)}</span>; };
+const zyMetin = (h) => { try{ const e=document.implementation.createHTMLDocument('').createElement('div'); e.innerHTML=(window.ZYAZI?window.ZYAZI.geri(String(h||'')):String(h||'')).replace(/<\/td>\s*<td/gi,'</td> <td').replace(/<\/th>\s*<th/gi,'</th> <th').replace(/<br\s*\/?>|<\/(?:p|div|h[1-6]|li|tr)>/gi,m=>m+'\n'); return e.textContent.replace(/[ \t]+/g,' ').replace(/ ?\n[ \n]*/g,'\n').trim(); }catch(x){ return String(h||'').replace(/<[^>]+>/g,''); } };
+const zKonuHtml = (t) => { /* yapay zekânın konu anlatımı: sayfanın geri kalanını bozamasın, düz metin geldiyse biçimlensin */
+  let h = String(t||'').replace(/<!--[\s\S]*?-->/g,'').replace(/<(style|script|title|iframe|object|embed)\b[\s\S]*?(?:<\/\1\s*>|$)/gi,'').replace(/<!doctype[^>]*>/gi,'').replace(/<\/?(?:html|head|body|meta|link|base|form)\b[^>]*>/gi,'').trim();
+  if(!h) return '';
+  if(!/<[a-z][a-z0-9]*(?:\s[^<>]*)?\/?>/i.test(h)) h = zYzMetin(zyD(h).replace(/(\d)\s*\*\s*(?=\d)/g,'$1 × ').replace(/^[ \t]*(\d+[.)])[ \t]+/gm,'**$1** '));
+  try{ const e = document.implementation.createHTMLDocument('').createElement('div'); e.innerHTML = window.ZYAZI ? window.ZYAZI.kacis(h) : h;
+    e.querySelectorAll('*').forEach(x=>{ Array.from(x.attributes).forEach(a=>{ if(/^on/i.test(a.name) || /^\s*javascript:/i.test(a.value)) x.removeAttribute(a.name); });
+      const st = x.getAttribute('style'); if(st) x.setAttribute('style', st.replace(/position\s*:\s*(?:fixed|absolute|sticky)/gi,'position:static').replace(/(?:(?:min|max)-)?(?:width|height)\s*:\s*100v[wh]/gi,'')); });
+    if(!e.textContent.trim() && !e.querySelector('img,svg,table')) return '';
+    h = e.innerHTML; }catch(x){ h = zYzHtml(h); }
+  return zyH(h).trim(); };
 const KonuCalisma = ({ grade }) => {
   const dersler = MAARIF_MUFREDAT[grade] || [];
   const [dersIdx, setDersIdx] = useState(0);
@@ -4510,16 +4858,18 @@ const KonuCalisma = ({ grade }) => {
   const [yukleniyor, setYukleniyor] = useState(false);
   const [sonuc, setSonuc] = useState('');
   const [hata, setHata] = useState('');
+  const sira = useRef(0); /* v102: yüklenirken başka konuya dokunulursa eski cevap yeninin üstüne yazılmasın */
 
   const kucuk = ['Anaokulu','1. Sınıf','2. Sınıf','3. Sınıf'].includes(grade);
-  const ders = dersler[dersIdx];
+  const ders = dersler[dersIdx] || dersler[0];
 
   if(dersler.length===0){
     return null;
   }
 
   const uret = async (secilenKonu, tur) => {
-    setKonu(secilenKonu); setMod(tur); setSonuc(''); setHata('');
+    const no = ++sira.current;
+    setKonu(secilenKonu); setMod(tur); setSonuc(''); setHata(''); setYukleniyor(false);
     const anahtar = cozKey();
     if(!anahtar){ setHata('Bu özellik için yapay zeka anahtarı gerekiyor. Öğretmenine söyle 🙂'); return; }
     setYukleniyor(true);
@@ -4527,14 +4877,15 @@ const KonuCalisma = ({ grade }) => {
       const seviye = kucuk ? 'ÇOK BASİT, kısa cümleli, bol emoji ve renkli; küçük çocuğun anlayacağı dilde' : 'yaş düzeyine uygun, net ve öğretici';
       const maarif = `KESİN KURAL: Türkiye 2024 "Türkiye Yüzyılı Maarif Modeli" müfredatına ve ${grade} sınıfı kazanımlarına birebir bağlı kal; sınıf seviyesinin ve müfredatın DIŞINA ÇIKMA, kazanım dışı/ileri seviye ya da uydurma bilgi VERME. `;
       const istem = tur==='ozet'
-        ? maarif + `${grade} öğrencisi için "${ders.ders}" dersinden "${secilenKonu}" konusunu ${seviye} bir şekilde ÖZETLE. Renkli HTML döndür: <h3> başlık, önemli yerler <b> ve renkli <span style="color:...">, örnekler kutular içinde. Bol emoji kullan. SADECE HTML gövdesi döndür (html/head/body etiketi olmadan), kod bloğu (üç tırnak) kullanma.`
-        : maarif + `${grade} öğrencisi için "${ders.ders}" dersinden "${secilenKonu}" konusuyla ilgili EĞLENCELİ 3-4 ETKİNLİK/ALIŞTIRMA hazırla (${seviye}). Bilmece, eşleştirme, boşluk doldurma, mini quiz gibi. Renkli HTML döndür (başlıklar, renkli kutular, emoji). Cevapları en sonda "✅ Cevaplar" başlığı altında ver. SADECE HTML gövdesi döndür, kod bloğu kullanma.`;
+        ? maarif + `${grade} öğrencisi için "${ders.ders}" dersinden "${secilenKonu}" konusunu ${seviye} bir şekilde ÖZETLE. Renkli HTML döndür: <h3> başlık, önemli yerler <b> ve renkli <span style="color:...">, örnekler kutular içinde. Bol emoji kullan. SADECE HTML gövdesi döndür (html/head/body etiketi olmadan), kod bloğu (üç tırnak) kullanma. Eğik yazı ve LaTeX/$ işareti kullanma; matematiği düz yaz (48 cm², 3/4, √48, x²).`
+        : maarif + `${grade} öğrencisi için "${ders.ders}" dersinden "${secilenKonu}" konusuyla ilgili EĞLENCELİ 3-4 ETKİNLİK/ALIŞTIRMA hazırla (${seviye}). Bilmece, eşleştirme, boşluk doldurma, mini quiz gibi. Renkli HTML döndür (başlıklar, renkli kutular, emoji). Cevapları en sonda "✅ Cevaplar" başlığı altında ver. SADECE HTML gövdesi döndür, kod bloğu kullanma. Eğik yazı ve LaTeX/$ işareti kullanma; matematiği düz yaz (48 cm², 3/4, √48, x²).`;
       let t = await geminiMetin(anahtar, cozModel(), istem);
-      t = (t||'').replace(/```html|```/g,'').trim();
+      if(no!==sira.current) return;
+      t = zKonuHtml((t||'').replace(/```html|```/g,'').trim());
       if(!t){ setHata('Şu an üretilemedi, tekrar dene.'); }
       else setSonuc(t);
-    }catch(e){ setHata('Bir sorun oldu, tekrar dene.'); }
-    setYukleniyor(false);
+    }catch(e){ if(no===sira.current) setHata('Bir sorun oldu, tekrar dene.'); }
+    if(no===sira.current) setYukleniyor(false);
   };
 
   return (
@@ -4547,7 +4898,7 @@ const KonuCalisma = ({ grade }) => {
       {/* Ders seçimi */}
       <div className="flex flex-wrap gap-2 mb-4">
         {dersler.map((d,i)=>(
-          <button key={d.ders} onClick={()=>{setDersIdx(i); setSonuc(''); setKonu('');}}
+          <button key={d.ders} onClick={()=>{sira.current++; setYukleniyor(false); setHata(''); setDersIdx(i); setSonuc(''); setKonu('');}}
             className={`px-4 py-2 rounded-full font-black transition ${kucuk?'text-base':'text-xs'} ${dersIdx===i ? 'bg-cyan-500 text-white shadow-lg scale-105' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}>
             {d.ders}
           </button>
@@ -4585,8 +4936,8 @@ const KonuCalisma = ({ grade }) => {
           <div className="bg-cyan-500 text-white px-4 py-2 flex items-center justify-between">
             <span className="font-black text-sm"><i className={`fa-solid ${mod==='ozet'?'fa-book':'fa-palette'} mr-2`}></i>{konu} · {mod==='ozet'?'Özet':'Etkinlik'}</span>
             <button onClick={()=>zYazdir({baslik:konu+' · '+(mod==='ozet'?'Konu Özeti':'Etkinlik'),alt:(grade||'')+' · Konu Çalışma',kim:{},ai:true,bolumler:[{baslik:konu,html:sonuc,calisma:mod==='ozet'?0:6}]})} className="bg-white/20 hover:bg-white/40 px-2 py-1 rounded text-[11px] font-black mr-1">🖨️ Yazdır</button>
-            <button onClick={()=>zSesliOku(sonuc)} className="bg-white/20 hover:bg-white/40 px-2 py-1 rounded text-[11px] font-black mr-1"><i className="fa-solid fa-volume-high mr-1"></i>Sesli Oku / Durdur</button>
-            <button onClick={()=>{ try{navigator.clipboard.writeText(sonuc.replace(/<[^>]+>/g,''));toast('📋 Kopyalandı','green');}catch(e){} }} className="bg-white/20 hover:bg-white/40 px-2 py-1 rounded text-[11px] font-black"><i className="fa-solid fa-copy mr-1"></i>Kopyala</button>
+            <button onClick={()=>zSesliOku(zyMetin(sonuc))} className="bg-white/20 hover:bg-white/40 px-2 py-1 rounded text-[11px] font-black mr-1"><i className="fa-solid fa-volume-high mr-1"></i>Sesli Oku / Durdur</button>
+            <button onClick={()=>{ try{navigator.clipboard.writeText(zyMetin(sonuc));toast('📋 Kopyalandı','green');}catch(e){} }} className="bg-white/20 hover:bg-white/40 px-2 py-1 rounded text-[11px] font-black"><i className="fa-solid fa-copy mr-1"></i>Kopyala</button>
           </div>
           <div className="p-5 leading-relaxed text-slate-800 konu-cikti" style={{fontSize: kucuk?'17px':'15px'}} dangerouslySetInnerHTML={{__html: sonuc}}></div>
         </div>
@@ -8230,9 +8581,9 @@ const ZHaftaSoruOgrenci = ({ db, ben, ogrenciler }) => {
   if(coz){ const q=coz.sorular[i];
     return (<div className="bg-white border-2 border-indigo-200 rounded-3xl p-4 shadow-sm mt-4">
       <p className="text-[13px] font-black text-indigo-700">📝 {coz.ders} · {bitti?'Sonuç':('Soru '+(i+1)+'/'+coz.sorular.length)}</p>
-      {!bitti ? <><p className="text-[18px] font-black text-slate-800 my-3 leading-snug">{q.s}</p><div className="space-y-2">{q.secenek.map((o,k)=>(<button key={k} onClick={()=>sec(k)} className="w-full text-left p-3.5 rounded-2xl border-2 border-slate-200 bg-slate-50 text-[16px] font-bold text-slate-800 active:bg-indigo-100"><b className="text-indigo-600 mr-2">{'ABCD'[k]})</b>{o}</button>))}</div></>
+      {!bitti ? <><p className="text-[18px] font-black text-slate-800 my-3 leading-snug zsoru"><ZyMetin metin={q.s} /></p><div className="space-y-2 zsoru">{zyS(q.secenek).map((o,k)=>(<button key={k} onClick={()=>sec(k)} className="w-full text-left p-3.5 rounded-2xl border-2 border-slate-200 bg-slate-50 text-[16px] font-bold text-slate-800 active:bg-indigo-100"><b className="text-indigo-600 mr-2">{'ABCD'[k]})</b><ZyMetin metin={o} /></button>))}</div></>
       : <div className="text-center py-3"><p className="text-[40px]">{bitti.dogru>=4?'🏆':bitti.dogru>=2?'👏':'💪'}</p><p className="text-[22px] font-black text-slate-800">{bitti.dogru}/5 doğru</p><p className="text-[14px] text-emerald-700 font-bold">+{bitti.dogru*2} yıldız ⭐</p>
-        <div className="text-left mt-3 space-y-1">{coz.sorular.map((s,j)=>(<p key={j} className="text-[13px] text-slate-600">{cev[j]===s.dogru?'✅':'❌'} {s.s} <b className="text-emerald-700">→ {s.secenek[s.dogru]}</b></p>))}</div>
+        <div className="text-left mt-3 space-y-1">{coz.sorular.map((s,j)=>(<p key={j} className="text-[13px] text-slate-600">{cev[j]===s.dogru?'✅':'❌'} <ZyMetin metin={s.s} /> <b className="text-emerald-700">→ <ZyMetin metin={zyS(s.secenek)[s.dogru]} /></b></p>))}</div>
         <button onClick={()=>{ setCoz(null); setBitti(null); }} className="mt-3 bg-indigo-600 text-white font-black px-6 py-3 rounded-xl">Tamam</button></div>}
     </div>); }
   return (<div className="bg-white border-2 border-indigo-200 rounded-3xl p-4 shadow-sm mt-4"><p className="text-[18px] font-black text-indigo-800">📝 Haftalık 5 Soru</p><p className="text-[12.5px] text-slate-500 mb-2">Bu haftanın en önemli bilgileri · doğru başına +2 yıldız</p>
@@ -9242,7 +9593,7 @@ function zYazdirAc(html, baslik, ekBas){
   /* açılır pencere engellendiyse (ör. ana ekrana eklenmiş uygulama) — gizli çerçeveden yazdır */
   try{ let f=document.getElementById('z-yazdir-cerceve'); if(f) f.remove(); f=document.createElement('iframe'); f.id='z-yazdir-cerceve'; f.setAttribute('aria-hidden','true');
     f.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none'; document.body.appendChild(f);
-    const d=f.contentWindow.document; d.open(); d.write(tam.replace(/<script>[\s\S]*?<\/script>/,'')); d.close();
+    const d=f.contentWindow.document; d.open(); d.write(tam.replace(/<script>[\s\S]*?<\/script>/,'')); d.close(); try{ window.ZYAZI&&window.ZYAZI.stil&&window.ZYAZI.stil(d); window.ZYAZI&&window.ZYAZI.tara&&window.ZYAZI.tara(d.body); }catch(e){}
     setTimeout(()=>{ try{ f.contentWindow.focus(); f.contentWindow.print(); }catch(e){ alert('Yazdırma açılamadı. Lütfen tarayıcıda açılır pencerelere izin verin.'); } },700); return true;
   }catch(e){ alert('Yazdırma açılamadı. Lütfen tarayıcıda açılır pencerelere izin verin.'); return false; } }
 /* bolumler: [{baslik, meta:[], metin|html, resim, linkler:[{ad,url}], calisma:satırSayısı}] · kim:{ad,sinif} · ai:true → yapay zekâ notu */
@@ -9252,7 +9603,7 @@ function zYazdir(o){ try{ o=o||{}; const t=new Date();
   if(o.kim!==false){ const k=o.kim||{}; h+='<div class="kim"><span>Ad Soyad: <b>'+zYzKac(k.ad||'')+'</b></span><span>Sınıf: <b style="min-width:80px">'+zYzKac(k.sinif||'')+'</b></span></div>'; }
   (o.bolumler||[]).forEach(b=>{ h+='<div class="bolum">'; if(b.baslik) h+='<h2>'+zYzKac(b.baslik)+'</h2>';
     const mt=(b.meta||[]).filter(Boolean); if(mt.length) h+='<div class="meta">'+mt.map(m=>'<span>'+zYzKac(m)+'</span>').join('')+'</div>';
-    if(b.html) h+='<div class="icerik">'+zYzHtml(b.html)+'</div>'; else if(b.metin) h+='<div class="icerik">'+zYzMetin(b.metin)+'</div>';
+    if(b.html) h+='<div class="icerik">'+zyH(zYzHtml(b.html))+'</div>'; else if(b.metin) h+='<div class="icerik">'+zyH(zYzMetin(zyD(b.metin)))+'</div>';
     (b.resimler||(b.resim?[b.resim]:[])).forEach(r=>{ if(r && /^data:image\//.test(r)) h+='<div class="resim"><img src="'+r+'"></div>'; });
     (b.linkler||[]).filter(l=>l&&l.url).forEach(l=>{ h+='<p class="link">🔗 '+zYzKac(l.ad||'Bağlantı')+': '+zYzKac(l.url)+'</p>'; });
     if(b.calisma){ h+='<div class="calisma"><p>✍️ Çalışma / cevap alanı</p>'+Array.from({length:b.calisma}).map(()=>'<div></div>').join('')+'</div>'; }
@@ -10014,7 +10365,7 @@ const ZYaziliYonetim = ({ db }) => {
     <p className="text-[10.5px] text-slate-400 mt-2">Notu girilmiş ders yoksa liste boş görünür.</p></div>);
 };
 
-const LOCAL_SURUM = 101;
+const LOCAL_SURUM = 102;
 /* v55: yeni sürüm dosyada görülünce kendiliğinden güncelle (yazı yazılmıyorsa; döngü korumalı) */
 function zOtoGuncelle(no){ try{ const k='zoto_'+no; if(sessionStorage.getItem(k)) return; const yap=()=>{ try{ const a=document.activeElement; if(a&&(/INPUT|TEXTAREA|SELECT/.test(a.tagName)||a.isContentEditable)) return false; if(window.ZKAYIT_SURUYOR) return false; sessionStorage.setItem(k,'1'); try{ toast('🔄 Yeni sürüm yükleniyor…','green'); }catch(e){} setTimeout(()=>{ try{ location.replace(location.pathname+'?v='+Date.now()+location.hash); }catch(e){ location.reload(); } },1200); return true; }catch(e){ return false; } };
   /* Çalışırken asla yenileme: yalnızca açılışın ilk 20 sn'sinde ya da uygulama arka plandan geri açılınca */
@@ -11700,7 +12051,7 @@ const SecimAI = () => {
   useEffect(()=>{
     window.zAIAc=(t)=>{ const m=String(t||'').trim(); if(m) setModal({metin:m,sonuc:'',yuk:false,baslik:''}); };
     let zam=null;
-    const f=()=>{ clearTimeout(zam); zam=setTimeout(()=>{ try{ const a=document.activeElement; if(a && (a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.isContentEditable)){ setSecim(''); return; } const t=String((window.getSelection&&window.getSelection().toString())||'').trim(); setSecim(t.length>=3?t.slice(0,4000):''); }catch(e){} },250); };
+    const f=()=>{ clearTimeout(zam); zam=setTimeout(()=>{ try{ const a=document.activeElement; if(a && (a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.isContentEditable)){ setSecim(''); return; } const t=String(((window.ZYAZI&&window.ZYAZI.secim&&(window.ZYAZI.secim()||{}).metin)||window.getSelection&&window.getSelection().toString())||'').trim(); setSecim(t.length>=3?t.slice(0,4000):''); }catch(e){} },250); };
     document.addEventListener('selectionchange',f);
     return ()=>{ document.removeEventListener('selectionchange',f); };
   },[]);
@@ -14228,7 +14579,7 @@ const matbaaMetneCevir = (res) => {
         if (b.html_icerik) L.push(S(b.html_icerik));
         if (b.merkez_kavram) L.push('Merkez: ' + S(b.merkez_kavram));
         if (b.soru_metni) L.push((i + 1) + ') ' + S(b.soru_metni));
-        if (Array.isArray(b.secenekler) && b.secenekler.length) b.secenekler.forEach((s, j) => L.push('   ' + (['A','B','C','D','E','F'][j] || '-') + ') ' + S(s)));
+        if (Array.isArray(b.secenekler) && b.secenekler.length) zyS(b.secenekler).forEach((s, j) => L.push('   ' + (['A','B','C','D','E','F'][j] || '-') + ') ' + S(s)));
         if (Array.isArray(b.sol_sutun) && b.sol_sutun.length) L.push('Sol: ' + b.sol_sutun.map(S).join(', '));
         if (Array.isArray(b.sag_sutun_karisik) && b.sag_sutun_karisik.length) L.push('Sağ (karışık): ' + b.sag_sutun_karisik.map(S).join(', '));
         [['cizim_adimlari','Çizim'],['adimlar','Adımlar'],['malzemeler','Malzemeler'],['hece_gruplari','Heceler'],['emojiler','Emoji'],['yan_kavramlar','Kavramlar'],['tombala_gorevleri','Görevler'],['karisik_adimlar','Karışık adımlar'],['girdiler','Girdiler'],['ciktilar','Çıktılar'],['kriterler','Kriterler']].forEach(([k, lbl]) => { if (Array.isArray(b[k]) && b[k].length) L.push(lbl + ': ' + b[k].map(S).join(' | ')); });
@@ -15075,10 +15426,13 @@ const GELISIM_SECENEKLERI = {
 const htmlIceriyorMu = (t) => /<(strong|em|b|i|mark|span|u|br)\b|&lt;(strong|em|b|i|mark|span)/i.test(String(t || ''));
 const HtmlMetin = ({ metin, className }) => {
   const s = String(metin || '');
-  if (!htmlIceriyorMu(s)) return <span className={className}>{s}</span>;
+  if (!htmlIceriyorMu(s)) { /* v102: kesir, kök, üs düzgün görünsün */
+    let g = ''; try { g = window.ZYAZI ? window.ZYAZI.gosterDuz(s) : ''; } catch (e) { g = ''; }
+    return g && g.indexOf('<') >= 0 ? <span className={className} dangerouslySetInnerHTML={{ __html: g }}></span> : <span className={className}>{zyD(s)}</span>;
+  }
   // Sadece güvenli etiketleri bırak (script vs. temizle)
   let temiz = s.replace(/<\s*script[^>]*>[\s\S]*?<\s*\/\s*script>/gi, '').replace(/on\w+\s*=\s*"[^"]*"/gi, '').replace(/on\w+\s*=\s*'[^']*'/gi, '');
-  return <span className={className} dangerouslySetInnerHTML={{ __html: temiz }}></span>;
+  return <span className={className} dangerouslySetInnerHTML={{ __html: zyH(temiz) }}></span>;
 };
 const SecenekCipleri = ({ alan, deger, setDeger }) => {
   const secenekler = GELISIM_SECENEKLERI[alan] || [];
@@ -17356,7 +17710,7 @@ title="Veli ödevi yaptıysa buraya tıklayın."
 <span className="font-black text-sm flex-1 min-w-[200px]">✏️ Elle Düzenleme — metne dokunun, silin, yazın, değiştirin</span>
 <button onClick={()=>downloadAsPDF('elle-duzen-icerik', (materialResult&&materialResult.dokuman_basligi)||'materyal')} className="bg-white text-amber-700 font-black px-3 py-1.5 rounded-lg text-sm">📄 PDF İndir</button>
 <button onClick={elleYazdir} className="bg-white text-amber-700 font-black px-3 py-1.5 rounded-lg text-sm">🖨️ Yazdır</button>
-<button onClick={async()=>{ try{ const el=document.getElementById('elle-duzen-icerik'); await navigator.clipboard.writeText(el?el.innerText:''); showToast('📋 Kopyalandı'); }catch(e){} }} className="bg-white text-amber-700 font-black px-3 py-1.5 rounded-lg text-sm">📋 Kopyala</button>
+<button onClick={async()=>{ try{ const el=document.getElementById('elle-duzen-icerik'); await navigator.clipboard.writeText(el?zyMetin(el.innerHTML):''); showToast('📋 Kopyalandı'); }catch(e){} }} className="bg-white text-amber-700 font-black px-3 py-1.5 rounded-lg text-sm">📋 Kopyala</button>
 <button onClick={()=>{ if(window.confirm('Düzenleme penceresi kapansın mı? (Yaptığınız elle değişiklikler bu pencereyle birlikte kapanır; önce PDF/Yazdır yapın.)')) setElleHtml(null); }} className="bg-slate-800 text-white font-black px-3 py-1.5 rounded-lg text-sm">✕ Kapat</button>
 </div>
 <div id="elle-duzen-icerik" contentEditable={true} suppressContentEditableWarning={true} className="bg-white mx-auto shadow-2xl min-h-[1050px] p-8 md:p-12 outline-none ring-4 ring-amber-300 rounded-lg" style={{maxWidth:'210mm'}} dangerouslySetInnerHTML={{__html: elleHtml}}></div>
@@ -17555,7 +17909,7 @@ return (
 </div>
 {blok.secenekler && blok.secenekler.length > 0 ? (
 <div className="pl-6 md:pl-8 space-y-3 mt-3">
-{blok.secenekler.map((sec, sIdx) => (
+{zyS(blok.secenekler).map((sec, sIdx) => (
 <div key={sIdx} className="text-gray-700 font-medium print-high-contrast w-full mb-1">
 <span className="w-8 h-8 rounded-full border-2 border-gray-400 inline-flex items-center justify-center mr-3 font-bold text-sm bg-gray-50 print:bg-transparent align-middle">{['A', 'B', 'C', 'D', 'E'][sIdx]}</span>
 <span className="inline-block align-middle w-[85%] whitespace-pre-wrap"><HtmlMetin metin={sec} /></span>
@@ -18047,7 +18401,7 @@ case 'zengin_metin':
 return (
 <div key={idx} className="break-inside-avoid mb-8 bg-white border-2 border-indigo-100 rounded-xl p-6 shadow-sm print:shadow-none print:border-none">
 {blok.baslik && <h3 className="font-bold text-2xl text-indigo-900 mb-4 print-high-contrast border-b border-indigo-100 pb-2">{blok.baslik}</h3>}
-<div className="prose max-w-none text-gray-800 print-high-contrast leading-relaxed text-lg" dangerouslySetInnerHTML={{ __html: blok.html_icerik || blok.icerik_metni }}></div>
+<div className="prose max-w-none text-gray-800 print-high-contrast leading-relaxed text-lg" dangerouslySetInnerHTML={{ __html: zyH(blok.html_icerik || blok.icerik_metni) }}></div>
 </div>
 );
 
@@ -18058,10 +18412,10 @@ if (!_metinAlan && !_diziAlan) return null;
 return (
 <div key={idx} className="break-inside-avoid mb-8 bg-white border-2 border-indigo-100 rounded-xl p-6 shadow-sm print:shadow-none print:border-gray-300">
 {blok.baslik && <h3 className="font-bold text-2xl text-indigo-900 mb-4 border-b border-indigo-100 pb-2 print-high-contrast whitespace-pre-wrap">{blok.baslik}</h3>}
-{blok.html_icerik && <div className="prose max-w-none text-gray-800 leading-relaxed text-lg print-high-contrast" dangerouslySetInnerHTML={{ __html: blok.html_icerik }}></div>}
+{blok.html_icerik && <div className="prose max-w-none text-gray-800 leading-relaxed text-lg print-high-contrast" dangerouslySetInnerHTML={{ __html: zyH(blok.html_icerik) }}></div>}
 {blok.icerik_metni && <p className="text-gray-800 leading-relaxed text-lg print-high-contrast whitespace-pre-wrap mb-3"><HtmlMetin metin={blok.icerik_metni} /></p>}
-{blok.soru_metni && <p className="font-semibold text-gray-900 text-lg print-high-contrast whitespace-pre-wrap mb-2">{blok.soru_metni}</p>}
-{blok.secenekler && blok.secenekler.length > 0 && (<div className="pl-4 space-y-2 mb-2">{blok.secenekler.map((sec, sI) => (<div key={sI} className="text-gray-700 font-medium print-high-contrast"><span className="w-7 h-7 rounded-full border-2 border-gray-400 inline-flex items-center justify-center mr-2 font-bold text-xs bg-gray-50 print:bg-transparent align-middle">{['A','B','C','D','E','F'][sI]}</span><span className="inline-block align-middle whitespace-pre-wrap"><HtmlMetin metin={sec} /></span></div>))}</div>)}
+{blok.soru_metni && <p className="font-semibold text-gray-900 text-lg print-high-contrast whitespace-pre-wrap mb-2"><HtmlMetin metin={blok.soru_metni} /></p>}
+{blok.secenekler && blok.secenekler.length > 0 && (<div className="pl-4 space-y-2 mb-2">{zyS(blok.secenekler).map((sec, sI) => (<div key={sI} className="text-gray-700 font-medium print-high-contrast"><span className="w-7 h-7 rounded-full border-2 border-gray-400 inline-flex items-center justify-center mr-2 font-bold text-xs bg-gray-50 print:bg-transparent align-middle">{['A','B','C','D','E','F'][sI]}</span><span className="inline-block align-middle whitespace-pre-wrap"><HtmlMetin metin={sec} /></span></div>))}</div>)}
 {blok.cizim_adimlari && blok.cizim_adimlari.length > 0 && (<div className="space-y-6 mt-4">{blok.cizim_adimlari.map((cz, i) => (<div key={i} className="text-gray-400 font-black tracking-[0.4em] text-3xl whitespace-nowrap overflow-hidden print-high-contrast border-b border-dashed border-gray-200 pb-2">{cz}</div>))}</div>)}
 {blok.adimlar && blok.adimlar.length > 0 && (<ol className="list-decimal pl-6 space-y-1 mt-2 text-gray-800">{blok.adimlar.map((a,i)=><li key={i} className="print-high-contrast whitespace-pre-wrap">{a}</li>)}</ol>)}
 {blok.malzemeler && blok.malzemeler.length > 0 && (<ul className="list-disc pl-6 space-y-1 mt-2 text-gray-800">{blok.malzemeler.map((m,i)=><li key={i} className="print-high-contrast whitespace-pre-wrap">{m}</li>)}</ul>)}
